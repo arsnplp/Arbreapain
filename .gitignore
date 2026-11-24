@@ -1,3 +1,2 @@
-trompe-loeil/
 .DS_Store
-.playwright-mcp/
+node_modules
