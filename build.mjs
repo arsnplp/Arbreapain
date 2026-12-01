@@ -134,7 +134,7 @@ function saisonsClient(S) {
   sec.querySelector(".chapo").textContent = s.chapo;
   var actions = sec.querySelector(".appel__actions");
   actions.textContent = "";
-  [[s.cta[0], s.cta[1], "btn btn--clair"], ["Découvrir la boutique", "boutique.html", "btn btn--trait"]].forEach(function (t) {
+  [[s.cta[0], s.cta[1], "btn btn--clair"], ["Lire l'article", "journal/" + s.article + ".html", "btn btn--trait"]].forEach(function (t) {
     var lien = document.createElement("a");
     lien.className = t[2]; lien.href = t[1]; lien.textContent = t[0];
     actions.appendChild(lien);
@@ -150,6 +150,199 @@ function saisonsClient(S) {
     ton(imgs[n]);
   }, 7000);
 }
+/* ------------------------------------------------------------------ */
+/* Journal des fêtes : un article par header de saison                 */
+/* ------------------------------------------------------------------ */
+// saison = id du header de l'accueil qui renvoie vers l'article.
+// image = visuel du header (assets/media/saisons/<image>.webp).
+const FETES = [
+  {
+    saison: "galette", slug: "galette-des-rois-feve-et-conseils", image: "galette-1",
+    alt: "Galette des rois à la frangipane, une part coupée, et sa couronne dorée",
+    titre: "Galette des rois : d'où vient la fève et comment bien la servir", repere: "Épiphanie, tout le mois de janvier",
+    resume: "Origine de la fève, frangipane ou brioche provençale, réchauffage et conservation : tout pour réussir l'Épiphanie.",
+    intro: "Chaque mois de janvier, la même question revient autour de la table : qui aura la fève ? Derrière ce jeu se cache l'une des plus vieilles traditions gourmandes de France.",
+    parties: [
+      { h: "Une tradition bien plus ancienne que la galette", p: [
+        "L'usage de cacher une fève dans un gâteau remonte aux Saturnales romaines. Pendant ces fêtes d'hiver, on tirait au sort un roi d'un jour, et les rôles s'inversaient entre maîtres et serviteurs le temps d'un banquet.",
+        "La tradition chrétienne l'a ensuite associée à l'Épiphanie, qui célèbre la visite des Rois mages. En France, on la fête le premier dimanche de janvier, mais la galette se partage volontiers tout le mois. La fève, d'abord un vrai légume sec, est devenue figurine de porcelaine à la fin du XIXe siècle.",
+      ] },
+      { h: "Frangipane au nord, brioche au sud", p: [
+        "Dans la moitié nord, la galette est feuilletée et garnie de frangipane, un mélange de crème d'amande et de crème pâtissière. Une bonne galette se reconnaît à son feuilletage régulier, bien doré, et à une garniture généreuse qui sent l'amande plutôt que l'arôme.",
+        "En Provence, on lui préfère souvent le gâteau des rois : une couronne briochée parfumée à la fleur d'oranger, couverte de sucre en grains et de fruits confits. À Mimet et à Aix-en-Provence, les deux écoles ont leurs fidèles. Rien n'interdit d'ailleurs de servir l'une et l'autre.",
+      ] },
+      { h: "La servir et la conserver", p: [
+        "Une galette feuilletée se déguste tiède. Passez-la dix minutes au four à 150 °C juste avant de servir : le feuilletage retrouve son croustillant et la frangipane son moelleux. Évitez le micro-ondes, qui ramollit la pâte.",
+        "Elle se garde un à deux jours à température ambiante, dans son sachet. La brioche des rois, elle, se mange à température ambiante et se conserve bien emballée pour ne pas sécher. Pour le partage, la coutume veut que le plus jeune se glisse sous la table et désigne à qui revient chaque part.",
+      ] },
+    ],
+    conseil: "Coupez toujours une part de plus que le nombre de convives. C'est la part du pauvre, que l'on gardait autrefois pour le premier visiteur imprévu.",
+    appel: ["Votre galette pour l'Épiphanie", "Réservez-la quelques jours avant, pour le nombre de parts qu'il vous faut."],
+  },
+  {
+    saison: "valentin", slug: "saint-valentin-quel-dessert-choisir", image: "saint-valentin-1",
+    alt: "Entremets en forme de cœur au glaçage rouge, framboises et pétales de rose",
+    titre: "Saint-Valentin : quel dessert choisir pour un dîner à deux", repere: "Saint-Valentin, 14 février",
+    resume: "Chocolat ou fruits rouges, entremets à partager ou pièces individuelles : nos repères pour le dessert du 14 février.",
+    intro: "Le dessert est la dernière image que l'on garde d'un dîner. Pour un tête-à-tête, mieux vaut une pièce juste, bien choisie, qu'une démonstration.",
+    parties: [
+      { h: "Chocolat ou fruits rouges", p: [
+        "Le chocolat reste le grand classique du 14 février, et pour cause : il est rond, enveloppant, et il s'accorde avec presque tout. Après un repas copieux, préférez une mousse légère ou un crémeux à un gâteau dense.",
+        "Les fruits rouges apportent l'inverse : de l'acidité, de la fraîcheur, et une couleur qui fait une partie du travail. La framboise, en particulier, réveille un dessert et allège la fin du repas. Le duo chocolat et framboise réunit les deux mondes sans que l'un écrase l'autre.",
+      ] },
+      { h: "Un entremets à partager ou deux pièces individuelles", p: [
+        "Un petit entremets à partager a quelque chose de complice : on le pose au centre de la table et chacun y revient. C'est le bon choix si vous avez les mêmes goûts.",
+        "Deux pièces individuelles permettent au contraire de ne pas choisir. Chacun prend son parfum, et l'on goûte dans l'assiette de l'autre. C'est aussi plus simple à servir quand on ne veut pas quitter la table.",
+      ] },
+      { h: "Bien le servir", p: [
+        "Gardez le dessert au réfrigérateur jusqu'au repas, puis sortez-le quinze à vingt minutes avant de le servir. Trop froid, un entremets perd une partie de ses parfums et sa texture se fige.",
+        "Pour le reste, peu de chose suffit : une assiette blanche, deux cuillères, éventuellement quelques framboises fraîches. Côté verre, un champagne rosé ou un vin doux naturel accompagnent bien le chocolat comme les fruits rouges.",
+      ] },
+    ],
+    conseil: "Le 14 février est l'un des jours les plus chargés de l'année en pâtisserie. Commandez votre dessert quelques jours avant pour être sûr d'avoir le parfum que vous voulez.",
+    appel: ["Un dessert pour le 14 février", "Dites-nous vos parfums préférés, nous préparons le reste."],
+  },
+  {
+    saison: "paques", slug: "chocolats-de-paques-choisir-et-conserver", image: "paques-1",
+    alt: "Œufs de Pâques en chocolat noir, lait et blanc, l'un garni de petits œufs",
+    titre: "Chocolats de Pâques : cloches, œufs et bonnes façons de les conserver", repere: "Pâques, mars ou avril selon les années",
+    resume: "Pourquoi des cloches et des œufs, comment reconnaître un bon chocolat et le garder intact jusqu'au dimanche de Pâques.",
+    intro: "À Pâques, le chocolat sort du quotidien : il se moule, se cache dans le jardin et se casse à la main. Encore faut-il bien le choisir et bien le garder.",
+    parties: [
+      { h: "Pourquoi des cloches et des œufs", p: [
+        "La tradition veut que les cloches des églises se taisent du Jeudi saint au dimanche de Pâques. Aux enfants, on raconte qu'elles sont parties à Rome et qu'elles sèment des friandises dans les jardins à leur retour.",
+        "L'œuf, lui, est un symbole de renouveau bien plus ancien. Pendant le carême, on ne mangeait pas d'œufs : on les conservait, puis on les décorait pour les offrir à Pâques. Le chocolat a pris le relais au XIXe siècle, quand les progrès du moulage ont permis de fabriquer des sujets creux.",
+      ] },
+      { h: "Reconnaître un bon chocolat", p: [
+        "Un chocolat bien travaillé est brillant, sans traces blanches, et il casse net avec un bruit sec. C'est le signe d'un tempérage réussi, l'étape qui donne au chocolat sa tenue et son éclat.",
+        "Noir, lait ou blanc, c'est une affaire de goût. Le noir est plus intense et moins sucré, le lait plus rond, le blanc plus doux et lacté. Pour les enfants, le lait fait souvent l'unanimité. Pour les amateurs, un sujet garni de petits œufs pralinés ajoute la surprise à l'ouverture.",
+      ] },
+      { h: "Les conserver jusqu'au jour J", p: [
+        "Le chocolat se garde dans un endroit frais et sec, autour de 16 à 18 °C, à l'abri de la lumière. Le réfrigérateur est un faux ami : l'humidité fait blanchir la surface et le chocolat y prend les odeurs voisines.",
+        "Laissez les sujets dans leur emballage et tenez-les loin d'une fenêtre ou d'un radiateur. Pour la chasse aux œufs, cachez-les au dernier moment et à l'ombre : un quart d'heure au soleil d'avril suffit à les ramollir.",
+      ] },
+    ],
+    conseil: "Un chocolat qui a blanchi n'est pas abîmé, seulement moins beau. Fondu dans un gâteau ou une tasse de lait chaud, il retrouve tout son intérêt.",
+    appel: ["Vos chocolats de Pâques", "Sujets moulés et entremets de fête, sur commande."],
+  },
+  {
+    saison: "meres", slug: "fete-des-meres-offrir-un-dessert", image: "fete-des-meres-1",
+    alt: "Entremets rose décoré de fleurs et de framboises, près d'une pivoine",
+    titre: "Fête des mères : offrir un dessert plutôt qu'un bouquet", repere: "Fête des mères, fin mai ou début juin",
+    resume: "Choisir le parfum, prévoir le bon nombre de parts et transporter un entremets sans l'abîmer : le guide de la fête des mères.",
+    intro: "Un bouquet se regarde, un dessert se partage. Pour la fête des mères, un bel entremets posé au milieu de la table fait souvent plus plaisir qu'un cadeau de plus.",
+    parties: [
+      { h: "Une date à ne pas manquer", p: [
+        "En France, la fête des mères a lieu le dernier dimanche de mai. Elle est repoussée au premier dimanche de juin quand cette date tombe le jour de la Pentecôte. Elle est inscrite dans la loi depuis 1950.",
+        "C'est aussi l'un des dimanches où l'on reçoit le plus en famille. Le dessert a donc deux rôles : faire plaisir à celle que l'on fête et régaler toute la tablée.",
+      ] },
+      { h: "Choisir en pensant à elle", p: [
+        "Partez de ses goûts plutôt que de la mode. Si elle aime les fruits, un entremets à la framboise, à la fraise ou aux agrumes sera toujours juste, d'autant que la fin mai marque la pleine saison des fruits rouges. Si elle est plutôt gourmande, pensez vanille, praliné ou chocolat.",
+        "Le décor compte autant que le parfum ce jour-là. Des fleurs, des teintes douces, une finition soignée : le dessert doit ressembler à un cadeau avant même d'être goûté. Un coffret de petites pâtisseries est une belle option quand les goûts de la famille divergent.",
+      ] },
+      { h: "Les parts et le transport", p: [
+        "Comptez une part par convive, plus une ou deux pour ceux qui se resserviront. En cas de doute, donnez simplement le nombre d'invités à la commande.",
+        "Un entremets voyage à plat, au frais et le moins longtemps possible. Posez la boîte sur le plancher de la voiture plutôt que sur un siège incliné, et mettez-le au réfrigérateur dès l'arrivée. Sortez-le un quart d'heure avant de le servir.",
+      ] },
+    ],
+    conseil: "Fin mai, il peut déjà faire chaud. Si le trajet dépasse une demi-heure, prévoyez un sac isotherme : une mousse ou un glaçage supportent mal un coffre au soleil.",
+    appel: ["Un dessert pour la fête des mères", "Donnez-nous ses goûts et le nombre de convives, nous vous conseillons."],
+  },
+  {
+    saison: "peres", slug: "fete-des-peres-dessert-au-chocolat", image: "fete-des-peres-2",
+    alt: "Tarte au chocolat noir, une part coupée, grains de café et fèves de cacao",
+    titre: "Fête des pères : le chocolat dans tous ses états", repere: "Fête des pères, troisième dimanche de juin",
+    resume: "Pourcentage de cacao, praliné, accord avec le café : ce qu'il faut savoir pour choisir un dessert au chocolat à la fête des pères.",
+    intro: "Pour la fête des pères, le chocolat fait rarement fausse route. Encore faut-il savoir lequel : intense, praliné, croquant ou fondant, tout change selon la façon dont on le travaille.",
+    parties: [
+      { h: "Le pourcentage ne dit pas tout", p: [
+        "Un chocolat à 70 % de cacao n'est pas meilleur qu'un 60 %, il est seulement plus corsé et moins sucré. L'origine des fèves et le travail du chocolatier comptent autant que le chiffre sur l'étiquette.",
+        "Dans un dessert, tout est question d'équilibre. Un chocolat très puissant a besoin d'une crème, d'un biscuit ou d'une pointe de sel pour s'arrondir. C'est pour cela qu'une bonne tarte au chocolat repose sur une ganache souple et une pâte bien cuite, presque biscuitée.",
+      ] },
+      { h: "Noisette, praliné, café : les bons compagnons", p: [
+        "Le praliné est une pâte de fruits secs caramélisés puis broyés, le plus souvent noisette ou amande. Il apporte du croquant et une note grillée qui prolonge le chocolat sans le couvrir.",
+        "Le café joue un autre rôle : en petite quantité, il ne se remarque pas mais il renforce le goût du cacao. Servi à côté, un expresso sans sucre reste le meilleur accord avec une tarte au chocolat noir.",
+      ] },
+      { h: "Le servir en juin", p: [
+        "Une tarte au chocolat se déguste à température ambiante, quand la ganache est fondante. Sortez-la du réfrigérateur une demi-heure avant. Un entremets à base de mousse demande moins de temps : quinze minutes suffisent.",
+        "Fin juin, la chaleur est le principal ennemi du chocolat. Gardez le dessert au frais jusqu'au dernier moment, et évitez de le laisser sur une table au soleil pendant le déjeuner.",
+      ] },
+    ],
+    conseil: "Coupez une tarte au chocolat avec un couteau passé sous l'eau chaude puis essuyé. La lame traverse la ganache sans la déchirer et les parts restent nettes.",
+    appel: ["Un dessert pour la fête des pères", "Chocolat, noisette ou praliné : commandez-le à l'avance."],
+  },
+  {
+    saison: "halloween", slug: "desserts-d-automne-potiron-epices-chocolat", image: "halloween-2",
+    alt: "Tartelettes potiron et chocolat, l'une décorée d'une toile d'araignée",
+    titre: "Potiron, épices et chocolat : les desserts de l'automne", repere: "Halloween, 31 octobre",
+    resume: "Quelle courge utiliser en pâtisserie, quelles épices lui associer et comment dessiner une toile d'araignée en chocolat pour Halloween.",
+    intro: "En octobre, la courge quitte la soupe pour le dessert. Bien choisie et bien épicée, elle donne des tartes d'une grande douceur, que le chocolat noir vient relever.",
+    parties: [
+      { h: "Quelle courge pour un dessert", p: [
+        "Toutes les courges ne se valent pas en pâtisserie. Le potimarron, avec son goût de châtaigne, et la butternut, douce et peu fibreuse, donnent les meilleures purées. La grosse citrouille d'Halloween, plus aqueuse, est surtout faite pour être sculptée.",
+        "Le secret est de rôtir la chair au four plutôt que de la cuire à l'eau. Elle perd son humidité, ses sucres se concentrent, et la purée obtenue tient bien dans une crème ou un appareil à tarte.",
+      ] },
+      { h: "Les épices et le chocolat", p: [
+        "La courge aime les épices chaudes : cannelle, gingembre, muscade, un clou de girofle. C'est le mélange de la tarte au potiron américaine, à doser avec légèreté pour ne pas masquer le légume.",
+        "Le chocolat noir apporte l'amertume qui manque à cet ensemble très doux. Une fine couche de ganache au fond d'une tartelette, ou quelques copeaux sur le dessus, suffisent à donner du relief.",
+      ] },
+      { h: "Halloween, sans en faire trop", p: [
+        "La fête vient des traditions celtiques de la fin des récoltes, avant de traverser l'Atlantique et de revenir en Europe par les États-Unis. En pâtisserie, on peut jouer le jeu sans tomber dans le déguisement : des couleurs d'automne, une forme de citrouille, un décor discret.",
+        "La toile d'araignée est le plus simple des décors à réaliser. Tracez une spirale de chocolat blanc fondu sur une ganache encore souple, puis tirez la pointe d'un cure-dent du centre vers le bord, à intervalles réguliers.",
+      ] },
+    ],
+    conseil: "Gardez les graines de la courge. Rincées, séchées puis grillées dix minutes au four avec une pincée de sel, elles font un excellent croquant à parsemer sur le dessert.",
+    appel: ["Les créations de saison", "Découvrez en boutique les desserts d'automne de la maison."],
+  },
+  {
+    saison: "noel", slug: "buche-de-noel-histoire-et-choix", image: "noel-1",
+    alt: "Bûche de Noël au chocolat, branche de sapin et boules dorées",
+    titre: "Bûche de Noël : son histoire et comment bien la choisir", repere: "Noël, 24 et 25 décembre",
+    resume: "De la bûche de bois à l'entremets de fête : origine du dessert de Noël, choix du parfum, nombre de parts et bon moment pour commander.",
+    intro: "Il n'y a pas de réveillon sans bûche. Avant d'être un dessert, c'était pourtant un vrai morceau de bois, et son histoire explique encore la forme que l'on pose sur la table.",
+    parties: [
+      { h: "Du feu de cheminée au dessert", p: [
+        "Pendant des siècles, on a brûlé dans l'âtre, le soir de Noël, une grosse bûche choisie pour durer toute la veillée. En Provence, la coutume porte un nom, le cacho-fio : la bûche, taillée dans un arbre fruitier, était portée ensemble par le plus âgé et le plus jeune de la maison avant d'être allumée.",
+        "Quand les grandes cheminées ont disparu des logements, la bûche est passée dans l'assiette. Le gâteau apparaît chez les pâtissiers au XIXe siècle : une génoise roulée, garnie de crème au beurre et striée à la fourchette pour imiter l'écorce.",
+      ] },
+      { h: "Roulée, entremets ou glacée", p: [
+        "La bûche roulée traditionnelle a toujours ses amateurs. La bûche entremets, aujourd'hui la plus répandue, superpose une mousse, un cœur crémeux ou fruité et une base croustillante : plus légère, elle laisse davantage de place aux parfums.",
+        "Pour choisir, pensez au repas qui précède. Après un menu riche, une bûche aux agrumes, aux fruits exotiques ou à la vanille passe mieux qu'un tout chocolat. Si le dessert est le moment attendu de la soirée, le chocolat, le praliné et le marron restent des valeurs sûres. Avec une grande tablée, deux bûches aux parfums opposés mettent tout le monde d'accord.",
+      ] },
+      { h: "Les parts, la commande, le service", p: [
+        "Comptez une part par personne, et un peu plus si la bûche est le seul dessert. Les commandes de Noël se prennent tôt : s'y prendre début décembre laisse le choix du parfum et de la taille.",
+        "Gardez la bûche au réfrigérateur jusqu'au repas et sortez-la quinze à vingt minutes avant de servir. Une bûche glacée demande une dizaine de minutes à température ambiante pour se couper proprement.",
+      ] },
+    ],
+    conseil: "Pour des tranches nettes, trempez la lame du couteau dans l'eau chaude et essuyez-la entre chaque part. Le glaçage ne se fissure pas et les couches restent bien visibles.",
+    appel: ["Votre bûche de Noël", "Les commandes sont ouvertes. Réservez la vôtre pour le 24 ou le 25."],
+  },
+  {
+    saison: "nouvel-an", slug: "reveillon-buffet-pieces-cocktail", image: "nouvel-an-2",
+    alt: "Plateau de pièces cocktail sucrées et salées pour le réveillon",
+    titre: "Réveillon du 31 : composer un buffet de pièces cocktail", repere: "Réveillon, 31 décembre",
+    resume: "Combien de pièces par personne, quel équilibre entre salé et sucré, quel ordre de service : nos repères pour un réveillon debout réussi.",
+    intro: "Le 31 décembre, on reste rarement assis. Le buffet de pièces cocktail permet de recevoir sans passer la soirée en cuisine, à condition d'avoir bien compté.",
+    parties: [
+      { h: "Combien de pièces prévoir", p: [
+        "Pour un apéritif suivi d'un repas, comptez six à huit pièces par personne. Si le buffet remplace le dîner, il en faut douze à quinze, dont trois ou quatre sucrées pour finir.",
+        "Mieux vaut peu de variétés bien choisies qu'une table trop dispersée. Cinq ou six pièces salées différentes et trois sucrées suffisent pour une soirée, et simplifient le service.",
+      ] },
+      { h: "L'équilibre du buffet", p: [
+        "Alternez les textures et les familles : une pièce au poisson, une végétale, une au fromage, une plus généreuse à base de pâte ou de pain. Prévoyez au moins une ou deux propositions sans viande ni poisson.",
+        "Servez du plus léger au plus riche. Les pièces froides et fraîches ouvrent la soirée, les pièces chaudes arrivent ensuite par petites séries pour rester à bonne température. Le sucré n'apparaît qu'en fin de soirée, à l'approche de minuit.",
+      ] },
+      { h: "Le dessert de minuit", p: [
+        "Après un long buffet, le dessert doit rester léger. Des mignardises, que l'on mange en une ou deux bouchées, conviennent mieux qu'un grand gâteau à découper au milieu des invités.",
+        "Si vous tenez à une pièce centrale, choisissez un entremets que l'on présente entier au moment des vœux. Côté verre, un champagne brut accompagne le salé, un demi-sec ou un vin doux se marie mieux avec les desserts.",
+      ] },
+    ],
+    conseil: "Sortez les pièces froides du réfrigérateur dix minutes avant de les servir, et ne dressez que la moitié du buffet au départ. Vous regarnirez les plateaux au fil de la soirée, et tout restera frais.",
+    appel: ["Votre réveillon du 31", "Pièces cocktail sucrées et salées, entremets de fête : parlons de votre soirée."],
+  },
+];
+SAISONS.forEach((s) => { s.article = FETES.find((f) => f.saison === s.id).slug; });
+
 const scriptSaisons = `<script>(${saisonsClient.toString()})(${JSON.stringify(SAISONS).replace(/</g, "\\u003c")})</script>`;
 
 /* ------------------------------------------------------------------ */
@@ -240,7 +433,7 @@ function page({ fichier, titre, description, corps, racine = "", courant = "" })
 <link rel="icon" href="${r}assets/img/logo.png" type="image/png">
 <link rel="preload" href="${r}assets/fonts/instrument-serif-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://images.unsplash.com">
-<link rel="stylesheet" href="${r}assets/css/style.css?v=2">
+<link rel="stylesheet" href="${r}assets/css/style.css?v=3">
 <script>document.documentElement.className="js"</script>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head>
@@ -755,13 +948,22 @@ ${appel("Une question sur une composition ?", "Allergènes, parfums, adaptations
 /* ------------------------------------------------------------------ */
 page({
   fichier: "journal.html", courant: "journal.html",
-  titre: "Recettes et conseils de pâtissier | L'Arbre à Pain",
+  titre: "Journal : recettes, fêtes et conseils de pâtissier | L'Arbre à Pain",
   description: "Recettes de pâtisserie, gestes de professionnel et astuces de laboratoire par l'équipe de L'Arbre à Pain à Mimet.",
   corps: `
 ${entree({ titre: "Recettes et tours de main", chapo: "Ce que l'on apprend en vingt-huit ans de laboratoire, expliqué simplement pour votre cuisine.", fond: "fond-terre" })}
-<section class="bloc"><div class="wrap"><div class="grille-3">
-  ${RECETTES.map((x) => `<a class="article-carte" href="journal/${x.slug}.html">${photo(x.photo, "haut", "", 800)}<span class="temps">${x.temps}</span><h2 class="titre titre--s">${x.titre}</h2><p>${x.resume}</p></a>`).join("")}
-</div></div></section>
+<section class="bloc" aria-labelledby="t-fetes"><div class="wrap">
+  <h2 class="titre titre--l" id="t-fetes" data-monte style="margin-bottom:clamp(30px,5vw,60px)">Au fil des fêtes</h2>
+  <div class="grille-3 grille-3--fetes">
+  ${FETES.map((x) => `<a class="article-carte" href="journal/${x.slug}.html">${media(`saisons/${x.image}.webp`, x.alt, "affiche")}<span class="temps">${x.repere}</span><h3 class="titre titre--s">${x.titre}</h3><p>${x.resume}</p></a>`).join("")}
+  </div>
+</div></section>
+<section class="bloc" style="padding-top:0" aria-labelledby="t-recettes"><div class="wrap">
+  <h2 class="titre titre--l" id="t-recettes" data-monte style="margin-bottom:clamp(30px,5vw,60px)">Les recettes de la maison</h2>
+  <div class="grille-3">
+  ${RECETTES.map((x) => `<a class="article-carte" href="journal/${x.slug}.html">${photo(x.photo, "haut", "", 800)}<span class="temps">${x.temps}</span><h3 class="titre titre--s">${x.titre}</h3><p>${x.resume}</p></a>`).join("")}
+  </div>
+</div></section>
 ${appel("Vous préférez goûter l'original ?", "Les créations de la maison vous attendent en boutique et sur commande.")}`,
 });
 mkdirSync(new URL("journal/", import.meta.url), { recursive: true });
@@ -780,6 +982,25 @@ for (const x of RECETTES) {
   </div>
 </div></section>
 ${appel("Pas le temps de pâtisser ?", "Commandez la version de la maison.", "../")}`,
+  });
+}
+
+for (const x of FETES) {
+  const ld = { "@context": "https://schema.org", "@type": "Article", headline: x.titre, description: x.resume, datePublished: "2026-12-02", inLanguage: "fr", author: { "@type": "Organization", name: SITE.nom }, publisher: { "@type": "Organization", name: SITE.nom }, ...(SITE.domaine ? { image: `${SITE.domaine}/assets/media/saisons/${x.image}.webp` } : {}) };
+  page({
+    fichier: `journal/${x.slug}.html`, racine: "../", courant: "journal.html",
+    titre: `${x.titre} | L'Arbre à Pain`, description: x.resume,
+    corps: `
+<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>
+<section class="entree plein fond-mie"><div class="wrap"><p class="note" style="margin-bottom:18px"><a class="lien" href="../journal.html">Tout le journal</a></p><h1 class="titre titre--l" data-monte style="max-width:18ch">${x.titre}</h1><p class="chapo">${x.intro}</p><p class="note" style="margin-top:18px">${x.repere}</p></div></section>
+<section class="bloc" style="padding-top:clamp(40px,6vw,80px)">
+  <div class="wrap">${media(`saisons/${x.image}.webp`, x.alt, "affiche", "", "../").replace(' loading="lazy"', ' fetchpriority="high"')}</div>
+  <div class="wrap--etroit article espace-h">
+    ${x.parties.map((s) => `<h2 class="titre titre--m">${s.h}</h2><div class="prose">${s.p.map((t) => `<p>${t}</p>`).join("")}</div>`).join("")}
+    <div class="rubrique fond-citron espace-h" style="min-height:0"><h3 class="titre titre--s">Le conseil du laboratoire</h3><p>${x.conseil}</p></div>
+  </div>
+</section>
+${appel(x.appel[0], x.appel[1], "../")}`,
   });
 }
 
