@@ -134,7 +134,7 @@ function saisonsClient(S) {
   sec.querySelector(".chapo").textContent = s.chapo;
   var actions = sec.querySelector(".appel__actions");
   actions.textContent = "";
-  [[s.cta[0], s.cta[1], "btn btn--clair"], ["Lire l'article", "journal/" + s.article + ".html", "btn btn--trait"]].forEach(function (t) {
+  [[s.cta[0], s.cta[1], "btn btn--clair"], ["Lire l'article", s.article, "btn btn--trait"]].forEach(function (t) {
     var lien = document.createElement("a");
     lien.className = t[2]; lien.href = t[1]; lien.textContent = t[0];
     actions.appendChild(lien);
@@ -341,7 +341,42 @@ const FETES = [
     appel: ["Votre réveillon du 31", "Pièces cocktail sucrées et salées, entremets de fête : parlons de votre soirée."],
   },
 ];
-SAISONS.forEach((s) => { s.article = FETES.find((f) => f.saison === s.id).slug; });
+// Compléments de mise en page du blog : catégorie, accroche en italique,
+// liste à puces (placée à la fin de la partie n° "apres") et citation.
+const FETES_PLUS = {
+  "galette": { cat: "Tradition", accroche: "la fève, la couronne et le partage", apres: 1, citation: "Une galette se juge au feuilletage avant de se juger à la fève.",
+    liste: ["<strong>La galette feuilletée</strong> : pâte feuilletée et frangipane, servie tiède.", "<strong>Le gâteau des rois</strong> : couronne briochée, fleur d'oranger et fruits confits.", "<strong>La fève</strong> : glissée dans l'une comme dans l'autre, elle désigne le roi ou la reine du jour."] },
+  "valentin": { cat: "Conseils", accroche: "le dernier mot du dîner", apres: 0, citation: "Pour deux, un dessert juste vaut mieux qu'un dessert spectaculaire.",
+    liste: ["<strong>Chocolat noir</strong> : intense, pour finir sur une note franche.", "<strong>Framboise</strong> : acidulée, pour alléger un repas copieux.", "<strong>Chocolat et framboise</strong> : le duo qui met souvent tout le monde d'accord."] },
+  "paques": { cat: "Chocolat", accroche: "à cacher, à casser, à garder", apres: 2, citation: "Un bon chocolat se reconnaît d'abord à l'oreille : il casse net.",
+    liste: ["<strong>Température</strong> : entre 16 et 18 °C, dans une pièce fraîche.", "<strong>Lumière</strong> : à l'abri, dans l'emballage d'origine.", "<strong>Odeurs</strong> : loin des épices, du café et du fromage.", "<strong>Réfrigérateur</strong> : à éviter, l'humidité fait blanchir le chocolat."] },
+  "meres": { cat: "Idée cadeau", accroche: "un cadeau qui se partage", apres: 1, citation: "Un bouquet se regarde, un dessert se partage.",
+    liste: ["<strong>Elle aime les fruits</strong> : framboise, fraise ou agrumes.", "<strong>Elle est gourmande</strong> : vanille, praliné ou chocolat.", "<strong>La famille est partagée</strong> : un coffret de petites pâtisseries."] },
+  "peres": { cat: "Chocolat", accroche: "noir, praliné, fondant", apres: 1, citation: "Le pourcentage de cacao donne une indication, jamais un verdict.",
+    liste: ["<strong>Le praliné</strong> : du croquant et une note grillée.", "<strong>La noisette</strong> : entière ou caramélisée, pour la mâche.", "<strong>Le café</strong> : en soutien du cacao, dans le dessert ou dans la tasse."] },
+  "halloween": { cat: "Saison", accroche: "la courge passe au dessert", apres: 0, citation: "Rôtie au four, la courge devient presque une confiture.",
+    liste: ["<strong>Potimarron</strong> : un goût de châtaigne, une chair dense.", "<strong>Butternut</strong> : douce, peu fibreuse, facile à mixer.", "<strong>Citrouille</strong> : trop aqueuse pour un dessert, parfaite à sculpter."] },
+  "noel": { cat: "Tradition", accroche: "du feu de cheminée à la table", apres: 1, citation: "Une bûche se choisit en pensant au repas qui la précède.",
+    liste: ["<strong>Roulée</strong> : génoise et crème, la version d'origine.", "<strong>Entremets</strong> : mousse, cœur et croustillant, plus légère.", "<strong>Glacée</strong> : à sortir dix minutes avant de la couper."] },
+  "nouvel-an": { cat: "Recevoir", accroche: "recevoir sans s'asseoir", apres: 0, citation: "Un buffet réussi, c'est celui que l'on regarnit sans y penser.",
+    liste: ["<strong>Apéritif avant un repas</strong> : six à huit pièces par personne.", "<strong>Buffet qui remplace le dîner</strong> : douze à quinze pièces.", "<strong>Part du sucré</strong> : trois ou quatre pièces pour finir."] },
+};
+const BLOG_DATE = ["2026-12-02", "2 décembre 2026"]; // publication des articles
+const ancre = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+// Espaces insécables avant : ; ? ! » et après « (pas de ponctuation orpheline en début de ligne).
+const insecable = (t) => t.replace(/ ([:;?!»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
+FETES.forEach((f) => {
+  Object.assign(f, FETES_PLUS[f.saison]);
+  for (const k of ["titre", "resume", "intro", "conseil", "citation"]) f[k] = insecable(f[k]);
+  f.liste = f.liste.map(insecable); f.appel = f.appel.map(insecable);
+  f.parties = f.parties.map((x) => ({ h: insecable(x.h), p: x.p.map(insecable) }));
+  f.url = `blog-${f.slug}.html`;
+  const mots = [f.intro, f.conseil, ...f.liste, ...f.parties.flatMap((x) => [x.h, ...x.p])].join(" ").replace(/<[^>]+>/g, "").split(/\s+/).length;
+  f.lecture = `${Math.max(1, Math.round(mots / 200))} min de lecture`;
+});
+// Ordre d'affichage du blog : la prochaine fête d'abord (la première est mise à la une).
+const BLOG = ["noel", "nouvel-an", "galette", "valentin", "paques", "meres", "peres", "halloween"].map((id) => FETES.find((f) => f.saison === id));
+SAISONS.forEach((s) => { s.article = FETES.find((f) => f.saison === s.id).url; });
 
 const scriptSaisons = `<script>(${saisonsClient.toString()})(${JSON.stringify(SAISONS).replace(/</g, "\\u003c")})</script>`;
 
@@ -406,9 +441,10 @@ const NAV = [
   ["equipe.html", "L'équipe"],
   ["ingredients.html", "Ingrédients"],
   ["journal.html", "Recettes"],
+  ["blog.html", "Blog"],
 ];
 
-function page({ fichier, titre, description, corps, racine = "", courant = "" }) {
+function page({ fichier, titre, description, corps, racine = "", courant = "", ogType = "website", tete = "" }) {
   const r = racine;
   const liens = NAV.map(([h, t]) => `<a href="${r}${h}"${h === courant ? ' aria-current="page"' : ""}>${t}</a>`).join("");
   const tel = SITE.telephone ? `<li><a href="tel:${SITE.telephone.replace(/\s/g, "")}">${SITE.telephone}</a></li>` : "";
@@ -428,15 +464,15 @@ function page({ fichier, titre, description, corps, racine = "", courant = "" })
 <meta name="theme-color" content="#B4472A">
 <meta property="og:title" content="${titre}">
 <meta property="og:description" content="${description}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="${ogType}">
 <meta property="og:locale" content="fr_FR">
 <link rel="icon" href="${r}assets/img/logo.png" type="image/png">
 <link rel="preload" href="${r}assets/fonts/instrument-serif-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://images.unsplash.com">
-<link rel="stylesheet" href="${r}assets/css/style.css?v=3">
+<link rel="stylesheet" href="${r}assets/css/style.css?v=5">
 <script>document.documentElement.className="js"</script>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
-</head>
+${tete}</head>
 <body>
 <div class="rideau" aria-hidden="true">${logo(r)}</div>
 <i class="curseur" aria-hidden="true"></i>
@@ -948,22 +984,13 @@ ${appel("Une question sur une composition ?", "Allergènes, parfums, adaptations
 /* ------------------------------------------------------------------ */
 page({
   fichier: "journal.html", courant: "journal.html",
-  titre: "Journal : recettes, fêtes et conseils de pâtissier | L'Arbre à Pain",
+  titre: "Recettes et conseils de pâtissier | L'Arbre à Pain",
   description: "Recettes de pâtisserie, gestes de professionnel et astuces de laboratoire par l'équipe de L'Arbre à Pain à Mimet.",
   corps: `
 ${entree({ titre: "Recettes et tours de main", chapo: "Ce que l'on apprend en vingt-huit ans de laboratoire, expliqué simplement pour votre cuisine.", fond: "fond-terre" })}
-<section class="bloc" aria-labelledby="t-fetes"><div class="wrap">
-  <h2 class="titre titre--l" id="t-fetes" data-monte style="margin-bottom:clamp(30px,5vw,60px)">Au fil des fêtes</h2>
-  <div class="grille-3 grille-3--fetes">
-  ${FETES.map((x) => `<a class="article-carte" href="journal/${x.slug}.html">${media(`saisons/${x.image}.webp`, x.alt, "affiche")}<span class="temps">${x.repere}</span><h3 class="titre titre--s">${x.titre}</h3><p>${x.resume}</p></a>`).join("")}
-  </div>
-</div></section>
-<section class="bloc" style="padding-top:0" aria-labelledby="t-recettes"><div class="wrap">
-  <h2 class="titre titre--l" id="t-recettes" data-monte style="margin-bottom:clamp(30px,5vw,60px)">Les recettes de la maison</h2>
-  <div class="grille-3">
-  ${RECETTES.map((x) => `<a class="article-carte" href="journal/${x.slug}.html">${photo(x.photo, "haut", "", 800)}<span class="temps">${x.temps}</span><h3 class="titre titre--s">${x.titre}</h3><p>${x.resume}</p></a>`).join("")}
-  </div>
-</div></section>
+<section class="bloc"><div class="wrap"><div class="grille-3">
+  ${RECETTES.map((x) => `<a class="article-carte" href="journal/${x.slug}.html">${photo(x.photo, "haut", "", 800)}<span class="temps">${x.temps}</span><h2 class="titre titre--s">${x.titre}</h2><p>${x.resume}</p></a>`).join("")}
+</div></div></section>
 ${appel("Vous préférez goûter l'original ?", "Les créations de la maison vous attendent en boutique et sur commande.")}`,
 });
 mkdirSync(new URL("journal/", import.meta.url), { recursive: true });
@@ -985,22 +1012,154 @@ ${appel("Pas le temps de pâtisser ?", "Commandez la version de la maison.", "..
   });
 }
 
-for (const x of FETES) {
-  const ld = { "@context": "https://schema.org", "@type": "Article", headline: x.titre, description: x.resume, datePublished: "2026-12-02", inLanguage: "fr", author: { "@type": "Organization", name: SITE.nom }, publisher: { "@type": "Organization", name: SITE.nom }, ...(SITE.domaine ? { image: `${SITE.domaine}/assets/media/saisons/${x.image}.webp` } : {}) };
-  page({
-    fichier: `journal/${x.slug}.html`, racine: "../", courant: "journal.html",
-    titre: `${x.titre} | L'Arbre à Pain`, description: x.resume,
-    corps: `
-<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>
-<section class="entree plein fond-mie"><div class="wrap"><p class="note" style="margin-bottom:18px"><a class="lien" href="../journal.html">Tout le journal</a></p><h1 class="titre titre--l" data-monte style="max-width:18ch">${x.titre}</h1><p class="chapo">${x.intro}</p><p class="note" style="margin-top:18px">${x.repere}</p></div></section>
-<section class="bloc" style="padding-top:clamp(40px,6vw,80px)">
-  <div class="wrap">${media(`saisons/${x.image}.webp`, x.alt, "affiche", "", "../").replace(' loading="lazy"', ' fetchpriority="high"')}</div>
-  <div class="wrap--etroit article espace-h">
-    ${x.parties.map((s) => `<h2 class="titre titre--m">${s.h}</h2><div class="prose">${s.p.map((t) => `<p>${t}</p>`).join("")}</div>`).join("")}
-    <div class="rubrique fond-citron espace-h" style="min-height:0"><h3 class="titre titre--s">Le conseil du laboratoire</h3><p>${x.conseil}</p></div>
+/* ------------------------------------------------------------------ */
+/* Blog : blog.html + un article par fête (blog-<slug>.html)           */
+/* ------------------------------------------------------------------ */
+const BASE = SITE.domaine || "https://arbrepain.nairox.fr";
+const ICONES = {
+  fleche: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`,
+  facebook: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>`,
+  whatsapp: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`,
+  email: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>`,
+  lien: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+  chevron: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`,
+};
+const auteur = `<span class="auteur"><span class="pastille"><img src="assets/img/logo.png" alt="" width="414" height="414" loading="lazy"></span><span><strong>L'équipe de L'Arbre à Pain</strong>Pâtisserie à ${SITE.ville}</span></span>`;
+const dateBlog = (x) => `<p class="billet__date"><time datetime="${BLOG_DATE[0]}">${BLOG_DATE[1]}</time> · ${x.lecture}</p>`;
+const billet = (x, h = "h3") => `<a class="billet" href="${x.url}">
+      <div class="ph ph--affiche"><img src="assets/media/saisons/${x.image}.webp" alt="${x.alt}" loading="lazy" decoding="async"><span class="billet__cat">${x.cat}</span></div>
+      ${dateBlog(x)}
+      <${h} class="titre titre--s">${x.titre}</${h}>
+      <p class="billet__extrait">${x.resume}</p>
+      <div class="billet__pied">${auteur}<span class="btn btn--trait btn--petit">Lire ${ICONES.fleche}</span></div>
+    </a>`;
+const fil = (...niveaux) => `<nav class="fil" aria-label="Fil d'Ariane">${niveaux.map(([t, h]) => (h ? `<a href="${h}">${t}</a>` : `<span>${t}</span>`)).join('<span aria-hidden="true">›</span>')}</nav>`;
+const ldBlog = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>\n`;
+
+page({
+  fichier: "blog.html", courant: "blog.html",
+  titre: "Le blog : fêtes, traditions et conseils de pâtissier | L'Arbre à Pain",
+  description: `Galette des rois, chocolats de Pâques, bûche de Noël : l'histoire des desserts de fête et les conseils de L'Arbre à Pain, pâtisserie à ${SITE.villes}.`,
+  tete: `<link rel="canonical" href="${BASE}/blog.html">\n<meta property="og:image" content="${BASE}/assets/media/saisons/${BLOG[0].image}.webp">\n` + ldBlog({ "@context": "https://schema.org", "@type": "Blog", name: "Le blog de L'Arbre à Pain", url: `${BASE}/blog.html`, inLanguage: "fr-FR", blogPost: BLOG.map((x) => ({ "@type": "BlogPosting", headline: x.titre, url: `${BASE}/${x.url}`, datePublished: BLOG_DATE[0] })) }),
+  corps: `
+<section class="entree plein fond-terre"><div class="wrap">
+  ${fil(["Accueil", "index.html"], ["Blog"])}
+  <h1 class="titre titre--xl" data-monte>Le blog</h1>
+  <p class="accroche">fêtes, traditions et conseils de pâtissier</p>
+  <p class="chapo">L'histoire des desserts de fête, nos repères pour bien les choisir, les servir et les conserver, et la vie de la maison à ${SITE.villes}.</p>
+</div></section>
+
+<section class="bloc" aria-label="Article à la une" style="padding-bottom:0"><div class="wrap">
+  <a class="une" href="${BLOG[0].url}">
+    <div class="ph une__img"><img src="assets/media/saisons/${BLOG[0].image}.webp" alt="${BLOG[0].alt}" fetchpriority="high" decoding="async"></div>
+    <div class="une__corps">
+      <span class="une__sur">À la une · ${BLOG[0].cat}</span>
+      ${dateBlog(BLOG[0])}
+      <h2 class="titre titre--m">${BLOG[0].titre}</h2>
+      <p class="billet__extrait">${BLOG[0].resume}</p>
+      <div class="billet__pied">${auteur}<span class="btn btn--petit">Lire l'article ${ICONES.fleche}</span></div>
+    </div>
+  </a>
+</div></section>
+
+<section class="bloc" aria-labelledby="t-articles"><div class="wrap">
+  <h2 class="titre titre--l" id="t-articles" data-monte style="margin-bottom:clamp(30px,5vw,60px)">Tous nos articles</h2>
+  <div class="billets">
+    ${BLOG.slice(1).map((x) => billet(x)).join("\n    ")}
   </div>
-</section>
-${appel(x.appel[0], x.appel[1], "../")}`,
+</div></section>
+${appel("Vous préférez goûter l'original ?", "Les créations de la maison vous attendent en boutique et sur commande.")}`,
+});
+
+for (const x of BLOG) {
+  const liens = BLOG.filter((y) => y !== x);
+  const i = BLOG.indexOf(x);
+  const proches = [0, 1, 2].map((k) => BLOG[(i + 1 + k) % BLOG.length]);
+  const contenu = x.parties.map((s, k) => `
+      <h2 id="${ancre(s.h)}">${s.h}</h2>
+      ${s.p.map((t) => `<p>${t}</p>`).join("\n      ")}${k === x.apres ? `
+      <ul class="puces">${x.liste.map((l) => `<li>${l}</li>`).join("")}</ul>` : ""}${k === 0 ? `
+      <aside class="conseil"><p class="conseil__titre">Le conseil du laboratoire</p><p>${x.conseil}</p></aside>` : ""}${k === 1 ? `
+      <aside class="encart"><div><p class="encart__sur">Sur commande</p><h3 class="titre titre--s">${x.appel[0]}</h3><p>${x.appel[1]}</p><a class="btn btn--petit" href="contact.html">Nous écrire ${ICONES.fleche}</a></div><img src="assets/media/trompe-planche.jpg" alt="" loading="lazy" decoding="async"></aside>` : ""}${k === x.parties.length - 2 ? `
+      <blockquote class="citation"><p>«\u00a0${x.citation}\u00a0»</p><cite>L'équipe de L'Arbre à Pain</cite></blockquote>` : ""}`).join("");
+  page({
+    fichier: x.url, courant: "blog.html", ogType: "article",
+    titre: `${x.titre} | L'Arbre à Pain`, description: x.resume,
+    tete: `<link rel="canonical" href="${BASE}/${x.url}">\n<meta property="og:image" content="${BASE}/assets/media/saisons/${x.image}.webp">\n<meta name="twitter:card" content="summary_large_image">\n<meta property="article:published_time" content="${BLOG_DATE[0]}">\n<meta property="article:modified_time" content="${BLOG_DATE[0]}">\n` + ldBlog({ "@context": "https://schema.org", "@graph": [
+      { "@type": "BlogPosting", headline: x.titre, description: x.resume, image: `${BASE}/assets/media/saisons/${x.image}.webp`, datePublished: BLOG_DATE[0], dateModified: BLOG_DATE[0], author: { "@type": "Organization", name: SITE.nom, url: `${BASE}/equipe.html` }, publisher: { "@type": "Organization", name: SITE.nom, logo: { "@type": "ImageObject", url: `${BASE}/assets/img/logo.png` } }, mainEntityOfPage: `${BASE}/${x.url}`, inLanguage: "fr-FR" },
+      { "@type": "BreadcrumbList", itemListElement: [["Accueil", `${BASE}/`], ["Blog", `${BASE}/blog.html`], [x.titre, `${BASE}/${x.url}`]].map(([name, item], n) => ({ "@type": "ListItem", position: n + 1, name, item })) },
+    ] }),
+    corps: `
+<section class="entree plein fond-mie billet-tete"><div class="wrap billet-tete__grille">
+  <div>
+    ${fil(["Accueil", "index.html"], ["Blog", "blog.html"], [x.cat])}
+    <span class="billet-tete__cat">${x.cat}</span>
+    <h1 class="titre titre--l" data-monte>${x.titre}</h1>
+    <p class="accroche">${x.accroche}</p>
+    <p class="billet-tete__meta"><span>Publié le <time datetime="${BLOG_DATE[0]}">${BLOG_DATE[1]}</time></span><span>Mis à jour le <time datetime="${BLOG_DATE[0]}">${BLOG_DATE[1]}</time></span><span>${x.lecture}</span></p>
+    <a class="auteur auteur--lien" href="equipe.html" rel="author"><span class="pastille"><img src="assets/img/logo.png" alt="" width="414" height="414"></span><span><strong>L'équipe de L'Arbre à Pain</strong>Boulangerie et pâtisserie à ${SITE.villes}</span></a>
+  </div>
+  <figure class="ph billet-tete__img"><img src="assets/media/saisons/${x.image}.webp" alt="${x.alt}" fetchpriority="high" decoding="async"></figure>
+</div></section>
+
+<section class="bloc billet-corps"><div class="wrap billet-corps__grille">
+  <aside class="cote" aria-label="Outils de l'article">
+    <div class="boite">
+      <p class="boite__titre">Partager cet article</p>
+      <div class="partage">
+        <a data-partage="facebook" href="#" target="_blank" rel="noopener" aria-label="Partager sur Facebook">${ICONES.facebook}</a>
+        <a data-partage="whatsapp" href="#" target="_blank" rel="noopener" aria-label="Partager sur WhatsApp">${ICONES.whatsapp}</a>
+        <a data-partage="email" href="#" aria-label="Partager par e-mail">${ICONES.email}</a>
+        <button type="button" id="copier" aria-label="Copier le lien">${ICONES.lien}</button>
+      </div>
+    </div>
+    <details class="boite sommaire" id="sommaire" open>
+      <summary><span class="boite__titre">Sommaire</span>${ICONES.chevron}</summary>
+      <nav aria-label="Sommaire de l'article"><ol>${x.parties.map((s) => `<li><a href="#${ancre(s.h)}">${s.h}</a></li>`).join("")}</ol></nav>
+    </details>
+    <div class="mini">
+      <img src="assets/media/trompe-vitrine.jpg" alt="" loading="lazy" decoding="async">
+      <div class="mini__corps">
+        <p class="encart__sur">La maison</p>
+        <h3 class="titre titre--s">Nos trompe-l'œil</h3>
+        <p>Des fruits qui n'en sont pas, façonnés à la main à ${SITE.ville}.</p>
+        <a class="btn btn--petit" href="trompe-l-oeil.html">Les découvrir ${ICONES.fleche}</a>
+      </div>
+    </div>
+  </aside>
+  <article class="texte">
+    <p class="texte__intro">${x.intro}</p>${contenu}
+  </article>
+</div></section>
+
+<section class="bloc fond-mie plein" aria-labelledby="t-liens"><div class="wrap">
+  <div class="liens__tete"><h2 class="titre titre--l" id="t-liens" data-monte>Nos articles en lien</h2><a class="lien" href="blog.html">Tous les articles</a></div>
+  <div class="billets">
+    ${proches.map((y) => billet(y)).join("\n    ")}
+  </div>
+</div></section>
+${appel(x.appel[0], x.appel[1])}
+<script>
+(function () {
+  var url = encodeURIComponent(location.href.split("#")[0]);
+  var titre = encodeURIComponent(document.querySelector("h1").textContent.trim());
+  var cibles = { facebook: "https://www.facebook.com/sharer/sharer.php?u=" + url, whatsapp: "https://wa.me/?text=" + titre + "%20" + url, email: "mailto:?subject=" + titre + "&body=" + url };
+  document.querySelectorAll("[data-partage]").forEach(function (a) { a.href = cibles[a.getAttribute("data-partage")]; });
+  var copier = document.getElementById("copier");
+  copier.addEventListener("click", function () {
+    var fait = function () { copier.classList.add("est-copie"); copier.setAttribute("aria-label", "Lien copié"); setTimeout(function () { copier.classList.remove("est-copie"); copier.setAttribute("aria-label", "Copier le lien"); }, 1800); };
+    if (navigator.clipboard) navigator.clipboard.writeText(location.href.split("#")[0]).then(fait, fait); else fait();
+  });
+  var sommaire = document.getElementById("sommaire");
+  var etroit = function () { return matchMedia("(max-width:900px)").matches; };
+  if (etroit()) sommaire.removeAttribute("open");
+  var liens = [].slice.call(sommaire.querySelectorAll("a"));
+  var titres = liens.map(function (a) { return document.getElementById(a.getAttribute("href").slice(1)); });
+  var actif = function () { var i = 0; titres.forEach(function (h, k) { if (h.getBoundingClientRect().top < 170) i = k; }); liens.forEach(function (a, k) { a.classList.toggle("est-actif", k === i); }); };
+  addEventListener("scroll", actif, { passive: true }); actif();
+  liens.forEach(function (a) { a.addEventListener("click", function () { if (etroit()) sommaire.removeAttribute("open"); }); });
+})();
+</script>`,
   });
 }
 
