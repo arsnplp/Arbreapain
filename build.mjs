@@ -35,42 +35,42 @@ const SAISONS = [
     titre: "Le temps\ndes rois",
     chapo: "Galettes feuilletées et brioches des rois, façonnées chaque matin au fournil. Pensez à réserver la vôtre.",
     cta: ["Réserver ma galette", "contact.html"],
-    images: [["galette-1", "clair", "Galette des rois à la frangipane, une part coupée, et sa couronne dorée"], ["galette-2", "sombre", "Brioche des rois aux fruits confits et petite galette feuilletée"]] },
+    images: [["galette-1", "clair", "Galette des rois à la frangipane, une part coupée, et sa couronne dorée"]] },
   { id: "valentin", // 1er au 14 février
     titre: "Un dessert\npour deux",
     chapo: `Entremets à partager et douceurs à offrir pour le 14 février. Sur commande, à ${SITE.villes}.`,
     cta: ["Commander pour le 14", "contact.html"],
-    images: [["saint-valentin-1", "clair", "Entremets en forme de cœur au glaçage rouge, framboises et pétales de rose"], ["saint-valentin-2", "sombre", "Deux pâtisseries individuelles, framboise et chocolat, près d'une rose rouge"]] },
+    images: [["saint-valentin-1", "clair", "Entremets en forme de cœur au glaçage rouge, framboises et pétales de rose"]] },
   { id: "paques", // de 20 jours avant Pâques au lundi de Pâques
     titre: "Pâques\ntout chocolat",
     chapo: "Œufs, cloches et entremets de fête, moulés et garnis à la main dans notre atelier.",
     cta: ["Commander pour Pâques", "contact.html"],
-    images: [["paques-1", "clair", "Œufs de Pâques en chocolat noir, lait et blanc"], ["paques-2", "sombre", "Entremets de Pâques en forme de nid garni de petits œufs"]] },
+    images: [["paques-1", "clair", "Œufs de Pâques en chocolat noir, lait et blanc"]] },
   { id: "meres", // les 2 semaines avant la fête des mères
     titre: "Pour elle,\nen douceur",
     chapo: "Entremets fleuris et coffrets de pâtisseries fines à offrir pour la fête des mères.",
     cta: ["Commander son dessert", "contact.html"],
-    images: [["fete-des-meres-1", "clair", "Entremets rose décoré de fleurs et de framboises, près d'une pivoine"], ["fete-des-meres-2", "clair", "Coffret de petites pâtisseries fines avec un bouquet de fleurs blanches"]] },
+    images: [["fete-des-meres-1", "clair", "Entremets rose décoré de fleurs et de framboises, près d'une pivoine"]] },
   { id: "peres", // les 2 semaines avant la fête des pères
     titre: "Le dessert\nde papa",
     chapo: "Chocolat intense, noisette et praliné : des desserts de caractère pour la fête des pères.",
     cta: ["Commander son dessert", "contact.html"],
-    images: [["fete-des-peres-1", "sombre", "Entremets chocolat noisette décoré de noisettes caramélisées"], ["fete-des-peres-2", "clair", "Tarte au chocolat noir, une part coupée, grains de café et fèves de cacao"]] },
+    images: [["fete-des-peres-2", "clair", "Tarte au chocolat noir, une part coupée, grains de café et fèves de cacao"]] },
   { id: "halloween", // 15 au 31 octobre
     titre: "Douceurs\nd'automne",
     chapo: "Potiron, épices et chocolat noir. L'automne s'invite en vitrine, avec quelques surprises pour Halloween.",
     cta: ["Voir les trompe-l'œil", "trompe-l-oeil.html"],
-    images: [["halloween-1", "sombre", "Pâtisseries en forme de petites citrouilles, l'une coupée en deux"], ["halloween-2", "clair", "Tartelettes potiron et chocolat, l'une décorée d'une toile d'araignée"]] },
+    images: [["halloween-2", "clair", "Tartelettes potiron et chocolat, l'une décorée d'une toile d'araignée"]] },
   { id: "noel", // 20 novembre au 25 décembre
     titre: "Les bûches\nde Noël",
     chapo: "Bûches de création, pains de fête et pièces à partager. Les commandes de Noël sont ouvertes.",
     cta: ["Commander ma bûche", "contact.html"],
-    images: [["noel-1", "sombre", "Bûche de Noël au chocolat, branche de sapin et boules dorées"], ["noel-2", "clair", "Bûche de Noël vanille et marron, pain de fête aux fruits secs"]] },
+    images: [["noel-1", "sombre", "Bûche de Noël au chocolat, branche de sapin et boules dorées"]] },
   { id: "nouvel-an", // 26 au 31 décembre
     titre: "Finir l'année\nen beauté",
     chapo: "Entremets de réveillon et pièces cocktail, sucrées et salées, pour recevoir le 31.",
     cta: ["Commander pour le 31", "contact.html"],
-    images: [["nouvel-an-1", "sombre", "Entremets de réveillon noir et or, deux coupes de champagne"], ["nouvel-an-2", "clair", "Plateau de pièces cocktail sucrées et salées"]] },
+    images: [["nouvel-an-2", "clair", "Plateau de pièces cocktail sucrées et salées"]] },
 ];
 
 // Code exécuté dans le navigateur, juste après le header de l'accueil.
