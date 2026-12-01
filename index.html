@@ -39,6 +39,82 @@
     </div>
   </div>
 </section>
+<script>(function saisonsClient(S) {
+  var sec = document.querySelector(".affiche--accueil");
+  if (!sec) return;
+  var d = new Date(), y = d.getFullYear();
+  var J = function (m, j) { return new Date(y, m - 1, j); };
+  var plus = function (dt, n) { var x = new Date(dt); x.setDate(x.getDate() + n); return x; };
+  var dimanche = function (m, rang) { // rang 1, 2, 3... ou -1 pour le dernier du mois
+    if (rang < 0) { var f = new Date(y, m, 0); return plus(f, -f.getDay()); }
+    var p = J(m, 1); return plus(p, ((7 - p.getDay()) % 7) + 7 * (rang - 1));
+  };
+  var a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  var l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  var paques = J(Math.floor((h + l - 7 * m + 114) / 31), ((h + l - 7 * m + 114) % 31) + 1);
+  var meres = dimanche(5, -1);
+  if (+meres === +plus(paques, 49)) meres = dimanche(6, 1); // repoussée si Pentecôte
+  var peres = dimanche(6, 3);
+  var bornes = {
+    "galette": [J(1, 1), J(1, 31)],
+    "valentin": [J(2, 1), J(2, 14)],
+    "paques": [plus(paques, -20), plus(paques, 1)],
+    "meres": [plus(meres, -14), meres],
+    "peres": [plus(peres, -13), peres],
+    "halloween": [J(10, 15), J(10, 31)],
+    "noel": [J(11, 20), J(12, 25)],
+    "nouvel-an": [J(12, 26), J(12, 31)]
+  };
+  var auj = J(d.getMonth() + 1, d.getDate());
+  var force = (location.search.match(/[?&]saison=([a-z-]+)/) || [])[1];
+  var s = null;
+  S.forEach(function (x) {
+    var p = bornes[x.id];
+    if (!s && (force ? x.id === force : p && auj >= p[0] && auj <= p[1])) s = x;
+  });
+  if (!s) return;
+
+  var cadre = sec.querySelector(".affiche__cadre");
+  cadre.textContent = "";
+  var imgs = s.images.map(function (im, i) {
+    var el = new Image();
+    el.setAttribute("data-ton", im[1]);
+    el.alt = im[2];
+    if (!i) { el.className = "is-visible"; el.fetchPriority = "high"; }
+    el.src = "assets/media/saisons/" + im[0] + ".webp";
+    cadre.appendChild(el);
+    return el;
+  });
+  sec.classList.add("affiche--saison");
+  sec.setAttribute("data-saison", s.id);
+  var ton = function (el) { sec.classList.toggle("is-clair", el.getAttribute("data-ton") === "clair"); };
+  ton(imgs[0]);
+  var h1 = sec.querySelector("h1");
+  h1.textContent = "";
+  h1.style.maxWidth = "none";
+  s.titre.split("\n").forEach(function (ligne, i) {
+    if (i) h1.appendChild(document.createElement("br"));
+    h1.appendChild(document.createTextNode(ligne));
+  });
+  sec.querySelector(".chapo").textContent = s.chapo;
+  var actions = sec.querySelector(".appel__actions");
+  actions.textContent = "";
+  [[s.cta[0], s.cta[1], "btn btn--clair"], ["Découvrir la boutique", "boutique.html", "btn btn--trait"]].forEach(function (t) {
+    var lien = document.createElement("a");
+    lien.className = t[2]; lien.href = t[1]; lien.textContent = t[0];
+    actions.appendChild(lien);
+  });
+
+  if (imgs.length < 2 || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  var n = 0;
+  setInterval(function () {
+    if (document.hidden) return;
+    imgs[n].classList.remove("is-visible");
+    n = (n + 1) % imgs.length;
+    imgs[n].classList.add("is-visible");
+    ton(imgs[n]);
+  }, 7000);
+})([{"id":"galette","titre":"Le temps\ndes rois","chapo":"Galettes feuilletées et brioches des rois, façonnées chaque matin au fournil. Pensez à réserver la vôtre.","cta":["Réserver ma galette","contact.html"],"images":[["galette-1","clair","Galette des rois à la frangipane, une part coupée, et sa couronne dorée"],["galette-2","sombre","Brioche des rois aux fruits confits et petite galette feuilletée"]]},{"id":"valentin","titre":"Un dessert\npour deux","chapo":"Entremets à partager et douceurs à offrir pour le 14 février. Sur commande, à Mimet et Aix-en-Provence.","cta":["Commander pour le 14","contact.html"],"images":[["saint-valentin-1","clair","Entremets en forme de cœur au glaçage rouge, framboises et pétales de rose"],["saint-valentin-2","sombre","Deux pâtisseries individuelles, framboise et chocolat, près d'une rose rouge"]]},{"id":"paques","titre":"Pâques\ntout chocolat","chapo":"Œufs, cloches et entremets de fête, moulés et garnis à la main dans notre atelier.","cta":["Commander pour Pâques","contact.html"],"images":[["paques-1","clair","Œufs de Pâques en chocolat noir, lait et blanc"],["paques-2","sombre","Entremets de Pâques en forme de nid garni de petits œufs"]]},{"id":"meres","titre":"Pour elle,\nen douceur","chapo":"Entremets fleuris et coffrets de pâtisseries fines à offrir pour la fête des mères.","cta":["Commander son dessert","contact.html"],"images":[["fete-des-meres-1","clair","Entremets rose décoré de fleurs et de framboises, près d'une pivoine"],["fete-des-meres-2","clair","Coffret de petites pâtisseries fines avec un bouquet de fleurs blanches"]]},{"id":"peres","titre":"Le dessert\nde papa","chapo":"Chocolat intense, noisette et praliné : des desserts de caractère pour la fête des pères.","cta":["Commander son dessert","contact.html"],"images":[["fete-des-peres-1","sombre","Entremets chocolat noisette décoré de noisettes caramélisées"],["fete-des-peres-2","clair","Tarte au chocolat noir, une part coupée, grains de café et fèves de cacao"]]},{"id":"halloween","titre":"Douceurs\nd'automne","chapo":"Potiron, épices et chocolat noir. L'automne s'invite en vitrine, avec quelques surprises pour Halloween.","cta":["Voir les trompe-l'œil","trompe-l-oeil.html"],"images":[["halloween-1","sombre","Pâtisseries en forme de petites citrouilles, l'une coupée en deux"],["halloween-2","clair","Tartelettes potiron et chocolat, l'une décorée d'une toile d'araignée"]]},{"id":"noel","titre":"Les bûches\nde Noël","chapo":"Bûches de création, pains de fête et pièces à partager. Les commandes de Noël sont ouvertes.","cta":["Commander ma bûche","contact.html"],"images":[["noel-1","sombre","Bûche de Noël au chocolat, branche de sapin et boules dorées"],["noel-2","clair","Bûche de Noël vanille et marron, pain de fête aux fruits secs"]]},{"id":"nouvel-an","titre":"Finir l'année\nen beauté","chapo":"Entremets de réveillon et pièces cocktail, sucrées et salées, pour recevoir le 31.","cta":["Commander pour le 31","contact.html"],"images":[["nouvel-an-1","sombre","Entremets de réveillon noir et or, deux coupes de champagne"],["nouvel-an-2","clair","Plateau de pièces cocktail sucrées et salées"]]}])</script>
 
 <div class="bandeau plein" aria-hidden="true"><div class="bandeau__piste"><span>28 ans d'expérience</span><span>Pâtisserie premium</span><span>Trompe-l'œil</span><span>Fait maison à Mimet</span><span>Créations originales</span><span>28 ans d'expérience</span><span>Pâtisserie premium</span><span>Trompe-l'œil</span><span>Fait maison à Mimet</span><span>Créations originales</span><span>28 ans d'expérience</span><span>Pâtisserie premium</span><span>Trompe-l'œil</span><span>Fait maison à Mimet</span><span>Créations originales</span><span>28 ans d'expérience</span><span>Pâtisserie premium</span><span>Trompe-l'œil</span><span>Fait maison à Mimet</span><span>Créations originales</span></div></div>
 
