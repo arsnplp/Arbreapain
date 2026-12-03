@@ -422,6 +422,56 @@ a:hover .ph img,.ph:hover img{transform:scale(1.05)}
   .affiche--saison .affiche__cadre::before{background:linear-gradient(180deg,rgba(243,223,200,.35) 0%,rgba(243,223,200,0) 16%,rgba(243,223,200,0) 36%,var(--mie) 62%)}
   .affiche--saison .affiche__cadre::after{background:linear-gradient(180deg,rgba(43,20,12,.45) 0%,rgba(43,20,12,0) 16%,rgba(43,20,12,0) 36%,var(--cacao) 62%)}
 }
+/* Header en carrousel : affiche de saison / affiche classique */
+.affiche--carrousel .affiche__cadre img{position:absolute;inset:0;opacity:0;transition:opacity 1.4s var(--ease)}
+.affiche--carrousel .affiche__cadre img.is-visible{opacity:1}
+.affiche--carrousel .affiche__texte{transition:opacity .35s var(--ease)}
+.affiche--carrousel .affiche__texte.is-change{opacity:0}
+.affiche__fleche{position:absolute;z-index:2;top:50%;display:grid;place-items:center;width:52px;height:52px;margin-top:-26px;border-radius:50%;color:inherit;background:rgba(43,20,12,.28);box-shadow:inset 0 0 0 1.5px currentColor;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:background-color .35s var(--ease),color .35s var(--ease),transform .35s var(--ease)}
+.affiche__fleche--prec{left:14px}
+.affiche__fleche--suiv{right:14px}
+.affiche__fleche:hover,.affiche__fleche:focus-visible{background:var(--farine);color:var(--cacao);transform:scale(1.06)}
+.is-clair .affiche__fleche{background:rgba(251,240,228,.45)}
+.is-clair .affiche__fleche:hover,.is-clair .affiche__fleche:focus-visible{background:var(--cacao);color:var(--farine)}
+@media (min-width:821px) and (max-width:1420px){.affiche--carrousel .affiche__texte{padding-inline:56px}}
+@media (max-width:820px){.affiche__fleche{top:30%;width:44px;height:44px;margin-top:-22px}.affiche__fleche--prec{left:10px}.affiche__fleche--suiv{right:10px}}
+/* Headers photo des pages intérieures : sujet à droite, texte à gauche */
+.entree--photo{display:grid;align-items:end;min-height:min(86svh,780px);background:var(--cacao);color:var(--farine)}
+.entree__photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:74% 50%}
+.entree--photo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(43,20,12,.62) 0%,rgba(43,20,12,.28) 42%,rgba(43,20,12,0) 62%),linear-gradient(180deg,rgba(43,20,12,.35) 0%,rgba(43,20,12,0) 30%)}
+.entree--clair{background:var(--mie);color:var(--cacao)}
+.entree--clair::after{background:linear-gradient(90deg,rgba(251,240,228,.7) 0%,rgba(251,240,228,.3) 42%,rgba(251,240,228,0) 62%)}
+.entree--photo .accroche{color:var(--or-clair)}
+@media (max-width:820px){
+  .entree__photo{object-position:80% 50%}
+  .entree--photo::after{background:linear-gradient(180deg,rgba(43,20,12,.5),rgba(43,20,12,.72))}
+  .entree--clair::after{background:linear-gradient(180deg,rgba(251,240,228,.55),rgba(251,240,228,.8))}
+}
+/* Feuillet : la section remonte sur la précédente avec des coins arrondis */
+.feuillet{position:relative;z-index:1;margin-top:calc(-1*clamp(28px,4vw,56px));border-radius:clamp(28px,4vw,56px) clamp(28px,4vw,56px) 0 0}
+/* Section bûches de Noël (accueil, sous le header) */
+.buches{position:relative;overflow:hidden;background:var(--mie);color:var(--cacao)}
+.buches__fond{position:absolute;inset:0;pointer-events:none}
+.buches__grille{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(30px,6vw,100px);align-items:center;padding-block:clamp(72px,9vw,130px)}
+.buches .titre{font-size:clamp(2.6rem,6vw,6rem);max-width:none}
+.buches .vitrine__sur{color:var(--terre)}
+.buches .vitrine__etoile{background:var(--or)}
+.buches .vitrine__arche{box-shadow:0 0 0 1.5px var(--or),0 0 0 12px var(--mie),0 0 0 13.5px rgba(200,160,74,.55),0 40px 80px rgba(43,20,12,.22)}
+.buches .chapo{margin-block:clamp(22px,3vw,40px) 22px;max-width:26em}
+.vitrine__sur{display:flex;align-items:center;gap:14px;margin-bottom:clamp(16px,2vw,26px);font-size:.82rem;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--or-clair)}
+.vitrine__sur::before{content:"";width:44px;height:1.5px;background:var(--or)}
+.vitrine{position:relative;justify-self:center;width:min(100%,430px)}
+.vitrine__arche{aspect-ratio:4/5;overflow:hidden;border-radius:var(--rayon);background:var(--terre-nuit);box-shadow:0 0 0 1.5px var(--or),0 0 0 12px var(--cacao),0 0 0 13.5px rgba(200,160,74,.4),0 40px 80px rgba(0,0,0,.5)}
+.vitrine__arche img{width:100%;height:100%;object-fit:cover;object-position:50% 80%;animation:vitrine-zoom 18s ease-in-out infinite alternate}
+.vitrine__arche video{display:block;width:100%;height:100%;object-fit:cover}
+.vitrine__etoile{position:absolute;aspect-ratio:1;background:var(--or-clair);clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%);opacity:.15;animation:vitrine-scintille 3.8s ease-in-out infinite}
+@keyframes vitrine-zoom{from{transform:scale(1)}to{transform:scale(1.09)}}
+@keyframes vitrine-scintille{0%,100%{opacity:.12;transform:scale(.7)}50%{opacity:.9;transform:scale(1)}}
+@media (max-width:820px){
+  .buches__grille{grid-template-columns:1fr;gap:34px}
+  .vitrine{order:-1;width:min(64vw,290px)}
+    }
+@media (prefers-reduced-motion:reduce){.vitrine__arche img,.vitrine__etoile{animation:none}.vitrine__etoile{opacity:.5}}
 .metiers{display:grid;grid-template-columns:.9fr 1.1fr;gap:clamp(30px,6vw,110px);align-items:start}
 .metiers__texte{position:sticky;top:120px;display:grid;gap:22px}
 .metiers__liste{display:grid;gap:clamp(18px,3vw,40px)}

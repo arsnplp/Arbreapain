@@ -13,13 +13,12 @@
 <link rel="icon" href="assets/img/logo.png" type="image/png">
 <link rel="preload" href="assets/fonts/instrument-serif-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://images.unsplash.com">
-<link rel="stylesheet" href="assets/css/style.css?v=5">
+<link rel="stylesheet" href="assets/css/style.css?v=16">
 <script>document.documentElement.className="js"</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Bakery","name":"L'Arbre à Pain","description":"Pâtisserie fine, trompe-l'œil et boulangerie artisanale à Mimet.","address":{"@type":"PostalAddress","addressLocality":"Mimet","addressRegion":"Bouches-du-Rhône","addressCountry":"FR"},"sameAs":["https://www.instagram.com/boulangerie_l_arbre_a_pain/"]}</script>
 </head>
 <body>
 <div class="rideau" aria-hidden="true"><span class="pastille"><img src="assets/img/logo.png" alt="" width="414" height="414"></span></div>
-<i class="curseur" aria-hidden="true"></i>
 <header class="tete">
   <a class="logo" href="index.html" aria-label="L'Arbre à Pain, accueil"><span class="pastille"><img src="assets/img/logo.png" alt="" width="414" height="414"></span><span>L'Arbre à Pain</span></a>
   <nav class="nav" aria-label="Navigation principale"><a href="trompe-l-oeil.html">Trompe-l'œil</a><a href="evenements.html">Événements</a><a href="boutique.html">La boutique</a><a href="equipe.html">L'équipe</a><a href="ingredients.html">Ingrédients</a><a href="journal.html">Recettes</a><a href="blog.html">Blog</a></nav>
@@ -74,41 +73,87 @@
   });
   if (!s) return;
 
+  // Carrousel : l'affiche de saison d'abord, puis l'affiche classique de la maison.
   var cadre = sec.querySelector(".affiche__cadre");
-  cadre.textContent = "";
+  var base = cadre.querySelector("img");
   var imgs = s.images.map(function (im, i) {
     var el = new Image();
     el.setAttribute("data-ton", im[1]);
     el.alt = im[2];
-    if (!i) { el.className = "is-visible"; el.fetchPriority = "high"; }
+    if (!i) el.fetchPriority = "high";
     el.src = "assets/media/saisons/" + im[0] + ".webp";
     cadre.appendChild(el);
     return el;
   });
-  sec.classList.add("affiche--saison");
+  sec.classList.add("affiche--carrousel");
   sec.setAttribute("data-saison", s.id);
-  var ton = function (el) { sec.classList.toggle("is-clair", el.getAttribute("data-ton") === "clair"); };
-  ton(imgs[0]);
+  var texte = sec.querySelector(".affiche__texte");
   var h1 = sec.querySelector("h1");
-  h1.textContent = "";
-  h1.style.maxWidth = "none";
-  s.titre.split("\n").forEach(function (ligne, i) {
-    if (i) h1.appendChild(document.createElement("br"));
-    h1.appendChild(document.createTextNode(ligne));
-  });
-  sec.querySelector(".chapo").textContent = s.chapo;
+  var chapo = sec.querySelector(".chapo");
   var actions = sec.querySelector(".appel__actions");
-  actions.textContent = "";
-  [[s.cta[0], s.cta[1], "btn btn--clair"], ["Lire l'article", s.article, "btn btn--trait"]].forEach(function (t) {
-    var lien = document.createElement("a");
-    lien.className = t[2]; lien.href = t[1]; lien.textContent = t[0];
-    actions.appendChild(lien);
+  var lien = function (t) {
+    var a = document.createElement("a");
+    a.className = t[2]; a.href = t[1]; a.textContent = t[0];
+    return a;
+  };
+  var vues = [
+    { titre: s.titre, chapo: s.chapo, liens: [[s.cta[0], s.cta[1], "btn btn--clair"], ["Lire l'article", s.article, "btn btn--trait"]].map(lien) },
+    { titre: h1.textContent, chapo: chapo.textContent, liens: [].slice.call(actions.children) }
+  ];
+  // Flèches sur les côtés pour passer d'une affiche à l'autre.
+  [["prec", "Affiche précédente", "M15 5l-7 7 7 7"], ["suiv", "Affiche suivante", "M9 5l7 7-7 7"]].forEach(function (f) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "affiche__fleche affiche__fleche--" + f[0];
+    b.setAttribute("aria-label", f[1]);
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + f[2] + '"/></svg>';
+    b.addEventListener("click", function () { arret(); montre(1 - vue); });
+    sec.appendChild(b);
   });
 
-  if (imgs.length < 2 || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
-  var n = 0;
+  var n = 0, vue = 0;
+  var ton = function (el) { sec.classList.toggle("is-clair", el.getAttribute("data-ton") === "clair"); };
+  var pose = function (k) {
+    var saison = k === 0, v = vues[k];
+    sec.classList.toggle("affiche--saison", saison);
+    if (saison) ton(imgs[n]); else sec.classList.remove("is-clair");
+    imgs.forEach(function (el, i) { el.classList.toggle("is-visible", saison && i === n); });
+    base.classList.toggle("is-visible", !saison);
+    var cible = h1.querySelector(".m") || h1;
+    cible.textContent = "";
+    h1.style.maxWidth = saison ? "none" : "12ch";
+    v.titre.split("\n").forEach(function (ligne, i) {
+      if (i) cible.appendChild(document.createElement("br"));
+      cible.appendChild(document.createTextNode(ligne));
+    });
+    chapo.textContent = v.chapo;
+    actions.textContent = "";
+    v.liens.forEach(function (a) { actions.appendChild(a); });
+  };
+  var montre = function (k) {
+    if (k === vue) return;
+    vue = k;
+    texte.classList.add("is-change");
+    setTimeout(function () { pose(k); texte.classList.remove("is-change"); }, 350);
+  };
+  pose(0);
+
+  // Défilement automatique, arrêté dès que le visiteur choisit lui-même.
+  var calme = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  var auto = calme ? 0 : setInterval(function () { if (!document.hidden) montre(1 - vue); }, 10000);
+  var arret = function () { clearInterval(auto); };
+  var x0 = null;
+  sec.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+  sec.addEventListener("touchend", function (e) {
+    if (x0 === null) return;
+    var dx = e.changedTouches[0].clientX - x0;
+    x0 = null;
+    if (Math.abs(dx) > 60) { arret(); montre(1 - vue); }
+  }, { passive: true });
+
+  if (imgs.length < 2 || calme) return;
   setInterval(function () {
-    if (document.hidden) return;
+    if (document.hidden || vue !== 0) return;
     imgs[n].classList.remove("is-visible");
     n = (n + 1) % imgs.length;
     imgs[n].classList.add("is-visible");
@@ -118,9 +163,66 @@
 
 <div class="bandeau plein" aria-hidden="true"><div class="bandeau__piste"><span>28 ans d'expérience</span><span>Pâtisserie premium</span><span>Trompe-l'œil</span><span>Fait maison à Mimet</span><span>Créations originales</span><span>28 ans d'expérience</span><span>Pâtisserie premium</span><span>Trompe-l'œil</span><span>Fait maison à Mimet</span><span>Créations originales</span><span>28 ans d'expérience</span><span>Pâtisserie premium</span><span>Trompe-l'œil</span><span>Fait maison à Mimet</span><span>Créations originales</span><span>28 ans d'expérience</span><span>Pâtisserie premium</span><span>Trompe-l'œil</span><span>Fait maison à Mimet</span><span>Créations originales</span></div></div>
 
-<section class="bloc">
-  <div class="wrap--etroit">
-    <p class="manifeste">Depuis vingt-huit ans, nous travaillons le beurre, le sucre et le doute. Des fruits qui n'en sont pas, des pièces fines pour vos grands jours, et le pain chaud du matin. Tout est façonné ici, à la main, avec des matières premières que l'on choisit comme on choisit ses mots.</p>
+<section class="buches plein" id="buches" aria-labelledby="t-buches">
+  <div class="buches__fond" aria-hidden="true"><i class="vitrine__etoile" style="left:6%;top:30%;width:16px;animation-delay:0s"></i><i class="vitrine__etoile" style="left:31%;top:14%;width:10px;animation-delay:1.4s"></i><i class="vitrine__etoile" style="left:46%;top:74%;width:13px;animation-delay:0.6s"></i><i class="vitrine__etoile" style="left:57%;top:24%;width:20px;animation-delay:2.1s"></i><i class="vitrine__etoile" style="left:91%;top:16%;width:12px;animation-delay:0.9s"></i><i class="vitrine__etoile" style="left:95%;top:76%;width:18px;animation-delay:1.7s"></i><i class="vitrine__etoile" style="left:18%;top:88%;width:9px;animation-delay:2.6s"></i></div>
+  <div class="wrap buches__grille">
+    <div class="vitrine__texte">
+      <p class="vitrine__sur">La collection de Noël</p>
+      <h2 class="titre" id="t-buches" data-monte>Laquelle sera<br>sur votre table ?</h2>
+      <p class="chapo">Les bûches de la maison se réservent dès maintenant, à Mimet et Aix-en-Provence. Commandes jusqu'au 15 décembre inclus.</p>
+      <div class="appel__actions" style="margin:0;justify-content:flex-start"><a class="btn" href="contact.html">Commander ma bûche</a><a class="btn btn--trait" href="blog-buche-de-noel-histoire-et-choix.html">Lire l'article</a></div>
+    </div>
+    <figure class="vitrine">
+      <div class="vitrine__arche"><video src="assets/media/saisons/noel-buches.mp4" poster="assets/media/saisons/noel-buche-dubai.webp" autoplay muted loop playsinline preload="metadata" aria-label="Les bûches de Noël de la maison présentées dans un décor de fête"></video></div>
+    </figure>
+  </div>
+</section>
+<script>(function buchesClient(B) {
+  var sec = document.getElementById("buches");
+  var d = new Date(), y = d.getFullYear(), auj = new Date(y, d.getMonth(), d.getDate());
+  var force = /[?&]buches=1/.test(location.search);
+  if (!force && (auj < new Date(y, 10, 20) || auj > new Date(y, 11, 25))) { sec.remove(); return; }
+  var film = sec.querySelector("video");
+  if (matchMedia("(prefers-reduced-motion:reduce)").matches) { film.removeAttribute("autoplay"); film.controls = true; }
+  if (!force && auj > new Date(y, B.limite[0] - 1, B.limite[1])) {
+    sec.querySelector(".chapo").textContent = B.apres.chapo;
+    var lien = sec.querySelector(".btn");
+    lien.textContent = B.apres.cta[0]; lien.href = B.apres.cta[1];
+  }
+})({"limite":[12,15],"apres":{"chapo":"Bûches de création, pains de fête et pièces à partager.","cta":["Découvrir la boutique","boutique.html"]}})</script>
+
+<section class="bloc plein fond-cacao" aria-label="Instagram">
+  <div class="wrap">
+    <!-- Elfsight Instagram Feed -->
+    <script src="https://elfsightcdn.com/platform.js" async></script>
+    <div class="elfsight-app-848279de-b3aa-497b-967c-59ba3ea53a24" data-elfsight-app-lazy></div>
+    <script>
+    // Le widget vit dans un shadow DOM : on y glisse une règle pour que l'en-tête du compte reste lisible sur fond cacao.
+    (function () {
+      var boite = document.querySelector('[class^="elfsight-app-"]');
+      var teinte = function () {
+        var racine = boite.querySelector(".es-embed-root");
+        if (!racine || !racine.shadowRoot) return false;
+        if (!racine.shadowRoot.querySelector("style[data-maison]")) {
+          var style = document.createElement("style");
+          style.setAttribute("data-maison", "");
+          style.textContent = '[class*="es-header"] a,[class*="es-header-account-counters"]{color:#FBF0E4!important}';
+          racine.shadowRoot.appendChild(style);
+        }
+        return true;
+      };
+      var essais = 0;
+      var tente = function () { if (!teinte() && essais++ < 40) setTimeout(tente, 250); };
+      new MutationObserver(function () { essais = 0; tente(); }).observe(boite, { childList: true, subtree: true });
+      tente();
+      // Le flux se charge après coup et change la hauteur de la page : on recalcule les sections épinglées plus bas (collection).
+      var minuteur;
+      new ResizeObserver(function () {
+        clearTimeout(minuteur);
+        minuteur = setTimeout(function () { if (window.ScrollTrigger) ScrollTrigger.refresh(); }, 150);
+      }).observe(boite);
+    })();
+    </script>
   </div>
 </section>
 
@@ -200,16 +302,15 @@
 <section class="bloc plein fond-cacao chef" aria-labelledby="t-chef">
   <div class="wrap chef__grille">
     <div class="formateur__portrait">
-      <figure class="ph arche" data-legende="Portrait de Béchir Hamed"><img data-zoom src="assets/media/bechir-hamed.jpg" alt="Portrait de Béchir Hamed, pâtissier formateur, bras croisés" loading="lazy"></figure>
-      <p class="formateur__badge"><span class="ans__chiffre" data-cible="28">28</span><span>ans de métier</span></p>
+      <figure class="ph arche" data-legende="L'artisan boulanger de la maison"><img data-zoom src="assets/media/artisan-boulanger.jpg" alt="L'artisan boulanger de L'Arbre à Pain, bras croisés devant la vitrine de la boutique" loading="lazy" style="object-position:78% 50%"></figure>
     </div>
     <div class="pile-texte">
-      <h2 class="titre titre--l" id="t-chef" data-monte>Une équipe formée par Béchir Hamed</h2>
-      <p class="chapo">Pâtissier et formateur reconnu à l'international, il a transmis ses gestes à celles et ceux qui font la maison chaque jour, au fournil, au laboratoire et en boutique.</p>
+      <h2 class="titre titre--l" id="t-chef" data-monte>Notre artiste boulanger</h2>
+      <p class="chapo">Boulanger et pâtissier de métier, il a repris une boulangerie au bord de la faillite pour en faire la maison que vous connaissez, avec une passion dévorante pour les métiers de bouche.</p>
       <ul class="ans__liste chef__liste">
-        <li><p><strong>Le visuel autant que le goût.</strong> Une création doit surprendre l'œil, puis tenir sa promesse en bouche.</p></li>
-        <li><p><strong>Des créations originales.</strong> Chaque pièce est dessinée, testée et façonnée dans notre laboratoire.</p></li>
-        <li><p><strong>Des matières premières choisies.</strong> Nous sélectionnons nos produits pour ce qu'ils apportent au goût.</p></li>
+        <li><p><strong>À 15 ans, l'apprentissage.</strong> Entre 15 et 20 ans, il décroche le CAP Pâtissier, le CAP Boulanger et le Brevet Professionnel de Boulanger.</p></li>
+        <li><p><strong>À 23 ans, le Canada.</strong> Deux années riches d'expériences et de découvertes, qui changent sa vision du métier.</p></li>
+        <li><p><strong>De retour en France, la maison.</strong> Une première boulangerie relevée, puis une seconde boutique, entouré de boulangers et de pâtissiers expérimentés.</p></li>
       </ul>
       <a class="btn btn--or" href="equipe.html">Rencontrer l'équipe</a>
     </div>
@@ -232,9 +333,9 @@
 
 <section class="bloc" aria-labelledby="t-journal">
   <div class="wrap">
-    <div class="duo" style="align-items:end;margin-bottom:clamp(30px,5vw,60px)">
+    <div style="margin-bottom:clamp(30px,5vw,60px)">
       <h2 class="titre titre--l" id="t-journal" data-monte>Les recettes de la maison</h2>
-      <p><a class="lien" href="journal.html">Toutes les recettes</a></p>
+      <p style="margin-top:clamp(16px,2vw,26px)"><a class="lien" href="journal.html">Toutes les recettes</a></p>
     </div>
     <div class="grille-3">
       <a class="article-carte" href="journal/citron-trompe-l-oeil-maison.html"><figure class="ph ph--haut " data-legende="Citrons frais"><img src="https://images.unsplash.com/photo-1652282565239-449a2ee8c558?auto=format&fit=crop&w=800&q=80" alt="Citrons frais" loading="lazy" decoding="async"></figure><span class="temps">2 h de préparation, une nuit au froid</span><h3 class="titre titre--s">Un citron en trompe-l'œil à la maison</h3><p>La version accessible de nos trompe-l'œil : un moule, une mousse, une coque fine.</p></a><a class="article-carte" href="journal/pate-sablee-qui-ne-retracte-pas.html"><figure class="ph ph--haut " data-legende="Farine, œufs et beurre sur un torchon"><img src="https://images.unsplash.com/photo-1588467850695-a898367ce465?auto=format&fit=crop&w=800&q=80" alt="Farine, œufs et beurre sur un torchon" loading="lazy" decoding="async"></figure><span class="temps">20 min de préparation, 2 h de repos</span><h3 class="titre titre--s">La pâte sablée qui ne se rétracte pas</h3><p>Trois gestes simples pour des fonds de tarte nets, droits et bien dorés.</p></a><a class="article-carte" href="journal/ganache-montee-vanille.html"><figure class="ph ph--haut " data-legende="Pâtisserie à la crème et sa cuillère"><img src="https://images.unsplash.com/photo-1541781550486-81b7a2328578?auto=format&fit=crop&w=800&q=80" alt="Pâtisserie à la crème et sa cuillère" loading="lazy" decoding="async"></figure><span class="temps">15 min de préparation, 12 h de repos</span><h3 class="titre titre--s">La ganache montée vanille, base de tous nos décors</h3><p>Souple, lisse, qui tient à la poche : la crème que l'on prépare la veille.</p></a>
