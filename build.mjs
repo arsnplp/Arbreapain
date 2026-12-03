@@ -1,0 +1,1340 @@
+// Génère les pages statiques du site L'Arbre à Pain.
+// Usage : node build.mjs   (aucune dépendance)
+import { writeFileSync, mkdirSync } from "node:fs";
+
+/* ------------------------------------------------------------------ */
+/* À COMPLÉTER avec le client                                          */
+/* ------------------------------------------------------------------ */
+const SITE = {
+  nom: "L'Arbre à Pain",
+  ville: "Mimet",
+  villes: "Mimet et Aix-en-Provence",
+  region: "Bouches-du-Rhône",
+  instagram: "https://www.instagram.com/boulangerie_l_arbre_a_pain/",
+  instagramChef: "", // lien Instagram de Béchir Hamed
+  telephone: "", // ex. "04 42 00 00 00"
+  email: "", // adresse qui reçoit les demandes de devis
+  adresse: "", // rue + code postal
+  horaires: "", // ex. "Du mardi au dimanche, 6h30 à 19h30"
+  domaine: "", // ex. "https://www.arbreapain.fr"
+};
+
+/* ------------------------------------------------------------------ */
+/* Headers de saison (accueil)                                         */
+/* ------------------------------------------------------------------ */
+// En dehors de ces périodes, l'accueil garde son header classique.
+// Pendant une période, le header devient un carrousel : affiche de saison, puis affiche classique.
+// Les dates sont calculées chaque année dans saisonsClient() (Pâques,
+// fête des mères et fête des pères changent de date tous les ans).
+// Aperçu : index.html?saison=noel (ou galette, valentin, paques, meres,
+// peres, halloween, nouvel-an, classique).
+// Visuels : assets/media/saisons/<nom>.webp, sujet à droite, gauche libre.
+// Dans un titre, "\\n" marque le retour à la ligne.
+// ton = "clair" (fond crème, texte foncé) ou "sombre" (fond chocolat, texte clair).
+const SAISONS = [
+  { id: "galette", // 1er au 31 janvier
+    titre: "Le temps\ndes rois",
+    chapo: "Galettes feuilletées et brioches des rois, façonnées chaque matin au fournil. Pensez à réserver la vôtre.",
+    cta: ["Réserver ma galette", "contact.html"],
+    images: [["galette-1", "clair", "Galette des rois à la frangipane, une part coupée, et sa couronne dorée"]] },
+  { id: "valentin", // 1er au 14 février
+    titre: "Un dessert\npour deux",
+    chapo: `Entremets à partager et douceurs à offrir pour le 14 février. Sur commande, à ${SITE.villes}.`,
+    cta: ["Commander pour le 14", "contact.html"],
+    images: [["saint-valentin-1", "clair", "Entremets en forme de cœur au glaçage rouge, framboises et pétales de rose"]] },
+  { id: "paques", // de 20 jours avant Pâques au lundi de Pâques
+    titre: "Pâques\ntout chocolat",
+    chapo: "Œufs, cloches et entremets de fête, moulés et garnis à la main dans notre atelier.",
+    cta: ["Commander pour Pâques", "contact.html"],
+    images: [["paques-1", "clair", "Œufs de Pâques en chocolat noir, lait et blanc"]] },
+  { id: "meres", // les 2 semaines avant la fête des mères
+    titre: "Pour elle,\nen douceur",
+    chapo: "Entremets fleuris et coffrets de pâtisseries fines à offrir pour la fête des mères.",
+    cta: ["Commander son dessert", "contact.html"],
+    images: [["fete-des-meres-1", "clair", "Entremets rose décoré de fleurs et de framboises, près d'une pivoine"]] },
+  { id: "peres", // les 2 semaines avant la fête des pères
+    titre: "Le dessert\nde papa",
+    chapo: "Chocolat intense, noisette et praliné : des desserts de caractère pour la fête des pères.",
+    cta: ["Commander son dessert", "contact.html"],
+    images: [["fete-des-peres-2", "clair", "Tarte au chocolat noir, une part coupée, grains de café et fèves de cacao"]] },
+  { id: "halloween", // 15 au 31 octobre
+    titre: "Douceurs\nd'automne",
+    chapo: "Potiron, épices et chocolat noir. L'automne s'invite en vitrine, avec quelques surprises pour Halloween.",
+    cta: ["Voir les trompe-l'œil", "trompe-l-oeil.html"],
+    images: [["halloween-2", "clair", "Tartelettes potiron et chocolat, l'une décorée d'une toile d'araignée"]] },
+  { id: "noel", // 20 novembre au 25 décembre
+    titre: "Les bûches\nde Noël",
+    chapo: "Bûches de création, pains de fête et pièces à partager. Les commandes de Noël sont ouvertes.",
+    cta: ["Commander ma bûche", "contact.html"],
+    images: [["noel-1", "sombre", "Bûche de Noël au chocolat, branche de sapin et boules dorées"]] },
+  { id: "nouvel-an", // 26 au 31 décembre
+    titre: "Finir l'année\nen beauté",
+    chapo: "Entremets de réveillon et pièces cocktail, sucrées et salées, pour recevoir le 31.",
+    cta: ["Commander pour le 31", "contact.html"],
+    images: [["nouvel-an-2", "clair", "Plateau de pièces cocktail sucrées et salées"]] },
+];
+
+// Code exécuté dans le navigateur, juste après le header de l'accueil.
+function saisonsClient(S) {
+  var sec = document.querySelector(".affiche--accueil");
+  if (!sec) return;
+  var d = new Date(), y = d.getFullYear();
+  var J = function (m, j) { return new Date(y, m - 1, j); };
+  var plus = function (dt, n) { var x = new Date(dt); x.setDate(x.getDate() + n); return x; };
+  var dimanche = function (m, rang) { // rang 1, 2, 3... ou -1 pour le dernier du mois
+    if (rang < 0) { var f = new Date(y, m, 0); return plus(f, -f.getDay()); }
+    var p = J(m, 1); return plus(p, ((7 - p.getDay()) % 7) + 7 * (rang - 1));
+  };
+  var a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  var l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  var paques = J(Math.floor((h + l - 7 * m + 114) / 31), ((h + l - 7 * m + 114) % 31) + 1);
+  var meres = dimanche(5, -1);
+  if (+meres === +plus(paques, 49)) meres = dimanche(6, 1); // repoussée si Pentecôte
+  var peres = dimanche(6, 3);
+  var bornes = {
+    "galette": [J(1, 1), J(1, 31)],
+    "valentin": [J(2, 1), J(2, 14)],
+    "paques": [plus(paques, -20), plus(paques, 1)],
+    "meres": [plus(meres, -14), meres],
+    "peres": [plus(peres, -13), peres],
+    "halloween": [J(10, 15), J(10, 31)],
+    "noel": [J(11, 20), J(12, 25)],
+    "nouvel-an": [J(12, 26), J(12, 31)]
+  };
+  var auj = J(d.getMonth() + 1, d.getDate());
+  var force = (location.search.match(/[?&]saison=([a-z-]+)/) || [])[1];
+  var s = null;
+  S.forEach(function (x) {
+    var p = bornes[x.id];
+    if (!s && (force ? x.id === force : p && auj >= p[0] && auj <= p[1])) s = x;
+  });
+  if (!s) return;
+
+  // Carrousel : l'affiche de saison d'abord, puis l'affiche classique de la maison.
+  var cadre = sec.querySelector(".affiche__cadre");
+  var base = cadre.querySelector("img");
+  var imgs = s.images.map(function (im, i) {
+    var el = new Image();
+    el.setAttribute("data-ton", im[1]);
+    el.alt = im[2];
+    if (!i) el.fetchPriority = "high";
+    el.src = "assets/media/saisons/" + im[0] + ".webp";
+    cadre.appendChild(el);
+    return el;
+  });
+  sec.classList.add("affiche--carrousel");
+  sec.setAttribute("data-saison", s.id);
+  var texte = sec.querySelector(".affiche__texte");
+  var h1 = sec.querySelector("h1");
+  var chapo = sec.querySelector(".chapo");
+  var actions = sec.querySelector(".appel__actions");
+  var lien = function (t) {
+    var a = document.createElement("a");
+    a.className = t[2]; a.href = t[1]; a.textContent = t[0];
+    return a;
+  };
+  var vues = [
+    { titre: s.titre, chapo: s.chapo, liens: [[s.cta[0], s.cta[1], "btn btn--clair"], ["Lire l'article", s.article, "btn btn--trait"]].map(lien) },
+    { titre: h1.textContent, chapo: chapo.textContent, liens: [].slice.call(actions.children) }
+  ];
+  // Flèches sur les côtés pour passer d'une affiche à l'autre.
+  [["prec", "Affiche précédente", "M15 5l-7 7 7 7"], ["suiv", "Affiche suivante", "M9 5l7 7-7 7"]].forEach(function (f) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "affiche__fleche affiche__fleche--" + f[0];
+    b.setAttribute("aria-label", f[1]);
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + f[2] + '"/></svg>';
+    b.addEventListener("click", function () { arret(); montre(1 - vue); });
+    sec.appendChild(b);
+  });
+
+  var n = 0, vue = 0;
+  var ton = function (el) { sec.classList.toggle("is-clair", el.getAttribute("data-ton") === "clair"); };
+  var pose = function (k) {
+    var saison = k === 0, v = vues[k];
+    sec.classList.toggle("affiche--saison", saison);
+    if (saison) ton(imgs[n]); else sec.classList.remove("is-clair");
+    imgs.forEach(function (el, i) { el.classList.toggle("is-visible", saison && i === n); });
+    base.classList.toggle("is-visible", !saison);
+    var cible = h1.querySelector(".m") || h1;
+    cible.textContent = "";
+    h1.style.maxWidth = saison ? "none" : "12ch";
+    v.titre.split("\n").forEach(function (ligne, i) {
+      if (i) cible.appendChild(document.createElement("br"));
+      cible.appendChild(document.createTextNode(ligne));
+    });
+    chapo.textContent = v.chapo;
+    actions.textContent = "";
+    v.liens.forEach(function (a) { actions.appendChild(a); });
+  };
+  var montre = function (k) {
+    if (k === vue) return;
+    vue = k;
+    texte.classList.add("is-change");
+    setTimeout(function () { pose(k); texte.classList.remove("is-change"); }, 350);
+  };
+  pose(0);
+
+  // Défilement automatique, arrêté dès que le visiteur choisit lui-même.
+  var calme = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  var auto = calme ? 0 : setInterval(function () { if (!document.hidden) montre(1 - vue); }, 10000);
+  var arret = function () { clearInterval(auto); };
+  var x0 = null;
+  sec.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+  sec.addEventListener("touchend", function (e) {
+    if (x0 === null) return;
+    var dx = e.changedTouches[0].clientX - x0;
+    x0 = null;
+    if (Math.abs(dx) > 60) { arret(); montre(1 - vue); }
+  }, { passive: true });
+
+  if (imgs.length < 2 || calme) return;
+  setInterval(function () {
+    if (document.hidden || vue !== 0) return;
+    imgs[n].classList.remove("is-visible");
+    n = (n + 1) % imgs.length;
+    imgs[n].classList.add("is-visible");
+    ton(imgs[n]);
+  }, 7000);
+}
+/* ------------------------------------------------------------------ */
+/* Journal des fêtes : un article par header de saison                 */
+/* ------------------------------------------------------------------ */
+// saison = id du header de l'accueil qui renvoie vers l'article.
+// image = visuel du header (assets/media/saisons/<image>.webp).
+const FETES = [
+  {
+    saison: "galette", slug: "galette-des-rois-feve-et-conseils", image: "galette-1",
+    alt: "Galette des rois à la frangipane, une part coupée, et sa couronne dorée",
+    titre: "Galette des rois : d'où vient la fève et comment bien la servir", repere: "Épiphanie, tout le mois de janvier",
+    resume: "Origine de la fève, frangipane ou brioche provençale, réchauffage et conservation : tout pour réussir l'Épiphanie.",
+    intro: "Chaque mois de janvier, la même question revient autour de la table : qui aura la fève ? Derrière ce jeu se cache l'une des plus vieilles traditions gourmandes de France.",
+    parties: [
+      { h: "Une tradition bien plus ancienne que la galette", p: [
+        "L'usage de cacher une fève dans un gâteau remonte aux Saturnales romaines. Pendant ces fêtes d'hiver, on tirait au sort un roi d'un jour, et les rôles s'inversaient entre maîtres et serviteurs le temps d'un banquet.",
+        "La tradition chrétienne l'a ensuite associée à l'Épiphanie, qui célèbre la visite des Rois mages. En France, on la fête le premier dimanche de janvier, mais la galette se partage volontiers tout le mois. La fève, d'abord un vrai légume sec, est devenue figurine de porcelaine à la fin du XIXe siècle.",
+      ] },
+      { h: "Frangipane au nord, brioche au sud", p: [
+        "Dans la moitié nord, la galette est feuilletée et garnie de frangipane, un mélange de crème d'amande et de crème pâtissière. Une bonne galette se reconnaît à son feuilletage régulier, bien doré, et à une garniture généreuse qui sent l'amande plutôt que l'arôme.",
+        "En Provence, on lui préfère souvent le gâteau des rois : une couronne briochée parfumée à la fleur d'oranger, couverte de sucre en grains et de fruits confits. À Mimet et à Aix-en-Provence, les deux écoles ont leurs fidèles. Rien n'interdit d'ailleurs de servir l'une et l'autre.",
+      ] },
+      { h: "La servir et la conserver", p: [
+        "Une galette feuilletée se déguste tiède. Passez-la dix minutes au four à 150 °C juste avant de servir : le feuilletage retrouve son croustillant et la frangipane son moelleux. Évitez le micro-ondes, qui ramollit la pâte.",
+        "Elle se garde un à deux jours à température ambiante, dans son sachet. La brioche des rois, elle, se mange à température ambiante et se conserve bien emballée pour ne pas sécher. Pour le partage, la coutume veut que le plus jeune se glisse sous la table et désigne à qui revient chaque part.",
+      ] },
+    ],
+    conseil: "Coupez toujours une part de plus que le nombre de convives. C'est la part du pauvre, que l'on gardait autrefois pour le premier visiteur imprévu.",
+    appel: ["Votre galette pour l'Épiphanie", "Réservez-la quelques jours avant, pour le nombre de parts qu'il vous faut."],
+  },
+  {
+    saison: "valentin", slug: "saint-valentin-quel-dessert-choisir", image: "saint-valentin-1",
+    alt: "Entremets en forme de cœur au glaçage rouge, framboises et pétales de rose",
+    titre: "Saint-Valentin : quel dessert choisir pour un dîner à deux", repere: "Saint-Valentin, 14 février",
+    resume: "Chocolat ou fruits rouges, entremets à partager ou pièces individuelles : nos repères pour le dessert du 14 février.",
+    intro: "Le dessert est la dernière image que l'on garde d'un dîner. Pour un tête-à-tête, mieux vaut une pièce juste, bien choisie, qu'une démonstration.",
+    parties: [
+      { h: "Chocolat ou fruits rouges", p: [
+        "Le chocolat reste le grand classique du 14 février, et pour cause : il est rond, enveloppant, et il s'accorde avec presque tout. Après un repas copieux, préférez une mousse légère ou un crémeux à un gâteau dense.",
+        "Les fruits rouges apportent l'inverse : de l'acidité, de la fraîcheur, et une couleur qui fait une partie du travail. La framboise, en particulier, réveille un dessert et allège la fin du repas. Le duo chocolat et framboise réunit les deux mondes sans que l'un écrase l'autre.",
+      ] },
+      { h: "Un entremets à partager ou deux pièces individuelles", p: [
+        "Un petit entremets à partager a quelque chose de complice : on le pose au centre de la table et chacun y revient. C'est le bon choix si vous avez les mêmes goûts.",
+        "Deux pièces individuelles permettent au contraire de ne pas choisir. Chacun prend son parfum, et l'on goûte dans l'assiette de l'autre. C'est aussi plus simple à servir quand on ne veut pas quitter la table.",
+      ] },
+      { h: "Bien le servir", p: [
+        "Gardez le dessert au réfrigérateur jusqu'au repas, puis sortez-le quinze à vingt minutes avant de le servir. Trop froid, un entremets perd une partie de ses parfums et sa texture se fige.",
+        "Pour le reste, peu de chose suffit : une assiette blanche, deux cuillères, éventuellement quelques framboises fraîches. Côté verre, un champagne rosé ou un vin doux naturel accompagnent bien le chocolat comme les fruits rouges.",
+      ] },
+    ],
+    conseil: "Le 14 février est l'un des jours les plus chargés de l'année en pâtisserie. Commandez votre dessert quelques jours avant pour être sûr d'avoir le parfum que vous voulez.",
+    appel: ["Un dessert pour le 14 février", "Dites-nous vos parfums préférés, nous préparons le reste."],
+  },
+  {
+    saison: "paques", slug: "chocolats-de-paques-choisir-et-conserver", image: "paques-1",
+    alt: "Œufs de Pâques en chocolat noir, lait et blanc, l'un garni de petits œufs",
+    titre: "Chocolats de Pâques : cloches, œufs et bonnes façons de les conserver", repere: "Pâques, mars ou avril selon les années",
+    resume: "Pourquoi des cloches et des œufs, comment reconnaître un bon chocolat et le garder intact jusqu'au dimanche de Pâques.",
+    intro: "À Pâques, le chocolat sort du quotidien : il se moule, se cache dans le jardin et se casse à la main. Encore faut-il bien le choisir et bien le garder.",
+    parties: [
+      { h: "Pourquoi des cloches et des œufs", p: [
+        "La tradition veut que les cloches des églises se taisent du Jeudi saint au dimanche de Pâques. Aux enfants, on raconte qu'elles sont parties à Rome et qu'elles sèment des friandises dans les jardins à leur retour.",
+        "L'œuf, lui, est un symbole de renouveau bien plus ancien. Pendant le carême, on ne mangeait pas d'œufs : on les conservait, puis on les décorait pour les offrir à Pâques. Le chocolat a pris le relais au XIXe siècle, quand les progrès du moulage ont permis de fabriquer des sujets creux.",
+      ] },
+      { h: "Reconnaître un bon chocolat", p: [
+        "Un chocolat bien travaillé est brillant, sans traces blanches, et il casse net avec un bruit sec. C'est le signe d'un tempérage réussi, l'étape qui donne au chocolat sa tenue et son éclat.",
+        "Noir, lait ou blanc, c'est une affaire de goût. Le noir est plus intense et moins sucré, le lait plus rond, le blanc plus doux et lacté. Pour les enfants, le lait fait souvent l'unanimité. Pour les amateurs, un sujet garni de petits œufs pralinés ajoute la surprise à l'ouverture.",
+      ] },
+      { h: "Les conserver jusqu'au jour J", p: [
+        "Le chocolat se garde dans un endroit frais et sec, autour de 16 à 18 °C, à l'abri de la lumière. Le réfrigérateur est un faux ami : l'humidité fait blanchir la surface et le chocolat y prend les odeurs voisines.",
+        "Laissez les sujets dans leur emballage et tenez-les loin d'une fenêtre ou d'un radiateur. Pour la chasse aux œufs, cachez-les au dernier moment et à l'ombre : un quart d'heure au soleil d'avril suffit à les ramollir.",
+      ] },
+    ],
+    conseil: "Un chocolat qui a blanchi n'est pas abîmé, seulement moins beau. Fondu dans un gâteau ou une tasse de lait chaud, il retrouve tout son intérêt.",
+    appel: ["Vos chocolats de Pâques", "Sujets moulés et entremets de fête, sur commande."],
+  },
+  {
+    saison: "meres", slug: "fete-des-meres-offrir-un-dessert", image: "fete-des-meres-1",
+    alt: "Entremets rose décoré de fleurs et de framboises, près d'une pivoine",
+    titre: "Fête des mères : offrir un dessert plutôt qu'un bouquet", repere: "Fête des mères, fin mai ou début juin",
+    resume: "Choisir le parfum, prévoir le bon nombre de parts et transporter un entremets sans l'abîmer : le guide de la fête des mères.",
+    intro: "Un bouquet se regarde, un dessert se partage. Pour la fête des mères, un bel entremets posé au milieu de la table fait souvent plus plaisir qu'un cadeau de plus.",
+    parties: [
+      { h: "Une date à ne pas manquer", p: [
+        "En France, la fête des mères a lieu le dernier dimanche de mai. Elle est repoussée au premier dimanche de juin quand cette date tombe le jour de la Pentecôte. Elle est inscrite dans la loi depuis 1950.",
+        "C'est aussi l'un des dimanches où l'on reçoit le plus en famille. Le dessert a donc deux rôles : faire plaisir à celle que l'on fête et régaler toute la tablée.",
+      ] },
+      { h: "Choisir en pensant à elle", p: [
+        "Partez de ses goûts plutôt que de la mode. Si elle aime les fruits, un entremets à la framboise, à la fraise ou aux agrumes sera toujours juste, d'autant que la fin mai marque la pleine saison des fruits rouges. Si elle est plutôt gourmande, pensez vanille, praliné ou chocolat.",
+        "Le décor compte autant que le parfum ce jour-là. Des fleurs, des teintes douces, une finition soignée : le dessert doit ressembler à un cadeau avant même d'être goûté. Un coffret de petites pâtisseries est une belle option quand les goûts de la famille divergent.",
+      ] },
+      { h: "Les parts et le transport", p: [
+        "Comptez une part par convive, plus une ou deux pour ceux qui se resserviront. En cas de doute, donnez simplement le nombre d'invités à la commande.",
+        "Un entremets voyage à plat, au frais et le moins longtemps possible. Posez la boîte sur le plancher de la voiture plutôt que sur un siège incliné, et mettez-le au réfrigérateur dès l'arrivée. Sortez-le un quart d'heure avant de le servir.",
+      ] },
+    ],
+    conseil: "Fin mai, il peut déjà faire chaud. Si le trajet dépasse une demi-heure, prévoyez un sac isotherme : une mousse ou un glaçage supportent mal un coffre au soleil.",
+    appel: ["Un dessert pour la fête des mères", "Donnez-nous ses goûts et le nombre de convives, nous vous conseillons."],
+  },
+  {
+    saison: "peres", slug: "fete-des-peres-dessert-au-chocolat", image: "fete-des-peres-2",
+    alt: "Tarte au chocolat noir, une part coupée, grains de café et fèves de cacao",
+    titre: "Fête des pères : le chocolat dans tous ses états", repere: "Fête des pères, troisième dimanche de juin",
+    resume: "Pourcentage de cacao, praliné, accord avec le café : ce qu'il faut savoir pour choisir un dessert au chocolat à la fête des pères.",
+    intro: "Pour la fête des pères, le chocolat fait rarement fausse route. Encore faut-il savoir lequel : intense, praliné, croquant ou fondant, tout change selon la façon dont on le travaille.",
+    parties: [
+      { h: "Le pourcentage ne dit pas tout", p: [
+        "Un chocolat à 70 % de cacao n'est pas meilleur qu'un 60 %, il est seulement plus corsé et moins sucré. L'origine des fèves et le travail du chocolatier comptent autant que le chiffre sur l'étiquette.",
+        "Dans un dessert, tout est question d'équilibre. Un chocolat très puissant a besoin d'une crème, d'un biscuit ou d'une pointe de sel pour s'arrondir. C'est pour cela qu'une bonne tarte au chocolat repose sur une ganache souple et une pâte bien cuite, presque biscuitée.",
+      ] },
+      { h: "Noisette, praliné, café : les bons compagnons", p: [
+        "Le praliné est une pâte de fruits secs caramélisés puis broyés, le plus souvent noisette ou amande. Il apporte du croquant et une note grillée qui prolonge le chocolat sans le couvrir.",
+        "Le café joue un autre rôle : en petite quantité, il ne se remarque pas mais il renforce le goût du cacao. Servi à côté, un expresso sans sucre reste le meilleur accord avec une tarte au chocolat noir.",
+      ] },
+      { h: "Le servir en juin", p: [
+        "Une tarte au chocolat se déguste à température ambiante, quand la ganache est fondante. Sortez-la du réfrigérateur une demi-heure avant. Un entremets à base de mousse demande moins de temps : quinze minutes suffisent.",
+        "Fin juin, la chaleur est le principal ennemi du chocolat. Gardez le dessert au frais jusqu'au dernier moment, et évitez de le laisser sur une table au soleil pendant le déjeuner.",
+      ] },
+    ],
+    conseil: "Coupez une tarte au chocolat avec un couteau passé sous l'eau chaude puis essuyé. La lame traverse la ganache sans la déchirer et les parts restent nettes.",
+    appel: ["Un dessert pour la fête des pères", "Chocolat, noisette ou praliné : commandez-le à l'avance."],
+  },
+  {
+    saison: "halloween", slug: "desserts-d-automne-potiron-epices-chocolat", image: "halloween-2",
+    alt: "Tartelettes potiron et chocolat, l'une décorée d'une toile d'araignée",
+    titre: "Potiron, épices et chocolat : les desserts de l'automne", repere: "Halloween, 31 octobre",
+    resume: "Quelle courge utiliser en pâtisserie, quelles épices lui associer et comment dessiner une toile d'araignée en chocolat pour Halloween.",
+    intro: "En octobre, la courge quitte la soupe pour le dessert. Bien choisie et bien épicée, elle donne des tartes d'une grande douceur, que le chocolat noir vient relever.",
+    parties: [
+      { h: "Quelle courge pour un dessert", p: [
+        "Toutes les courges ne se valent pas en pâtisserie. Le potimarron, avec son goût de châtaigne, et la butternut, douce et peu fibreuse, donnent les meilleures purées. La grosse citrouille d'Halloween, plus aqueuse, est surtout faite pour être sculptée.",
+        "Le secret est de rôtir la chair au four plutôt que de la cuire à l'eau. Elle perd son humidité, ses sucres se concentrent, et la purée obtenue tient bien dans une crème ou un appareil à tarte.",
+      ] },
+      { h: "Les épices et le chocolat", p: [
+        "La courge aime les épices chaudes : cannelle, gingembre, muscade, un clou de girofle. C'est le mélange de la tarte au potiron américaine, à doser avec légèreté pour ne pas masquer le légume.",
+        "Le chocolat noir apporte l'amertume qui manque à cet ensemble très doux. Une fine couche de ganache au fond d'une tartelette, ou quelques copeaux sur le dessus, suffisent à donner du relief.",
+      ] },
+      { h: "Halloween, sans en faire trop", p: [
+        "La fête vient des traditions celtiques de la fin des récoltes, avant de traverser l'Atlantique et de revenir en Europe par les États-Unis. En pâtisserie, on peut jouer le jeu sans tomber dans le déguisement : des couleurs d'automne, une forme de citrouille, un décor discret.",
+        "La toile d'araignée est le plus simple des décors à réaliser. Tracez une spirale de chocolat blanc fondu sur une ganache encore souple, puis tirez la pointe d'un cure-dent du centre vers le bord, à intervalles réguliers.",
+      ] },
+    ],
+    conseil: "Gardez les graines de la courge. Rincées, séchées puis grillées dix minutes au four avec une pincée de sel, elles font un excellent croquant à parsemer sur le dessert.",
+    appel: ["Les créations de saison", "Découvrez en boutique les desserts d'automne de la maison."],
+  },
+  {
+    saison: "noel", slug: "buche-de-noel-histoire-et-choix", image: "noel-1",
+    alt: "Bûche de Noël au chocolat, branche de sapin et boules dorées",
+    titre: "Bûche de Noël : son histoire et comment bien la choisir", repere: "Noël, 24 et 25 décembre",
+    resume: "De la bûche de bois à l'entremets de fête : origine du dessert de Noël, choix du parfum, nombre de parts et bon moment pour commander.",
+    intro: "Il n'y a pas de réveillon sans bûche. Avant d'être un dessert, c'était pourtant un vrai morceau de bois, et son histoire explique encore la forme que l'on pose sur la table.",
+    parties: [
+      { h: "Du feu de cheminée au dessert", p: [
+        "Pendant des siècles, on a brûlé dans l'âtre, le soir de Noël, une grosse bûche choisie pour durer toute la veillée. En Provence, la coutume porte un nom, le cacho-fio : la bûche, taillée dans un arbre fruitier, était portée ensemble par le plus âgé et le plus jeune de la maison avant d'être allumée.",
+        "Quand les grandes cheminées ont disparu des logements, la bûche est passée dans l'assiette. Le gâteau apparaît chez les pâtissiers au XIXe siècle : une génoise roulée, garnie de crème au beurre et striée à la fourchette pour imiter l'écorce.",
+      ] },
+      { h: "Roulée, entremets ou glacée", p: [
+        "La bûche roulée traditionnelle a toujours ses amateurs. La bûche entremets, aujourd'hui la plus répandue, superpose une mousse, un cœur crémeux ou fruité et une base croustillante : plus légère, elle laisse davantage de place aux parfums.",
+        "Pour choisir, pensez au repas qui précède. Après un menu riche, une bûche aux agrumes, aux fruits exotiques ou à la vanille passe mieux qu'un tout chocolat. Si le dessert est le moment attendu de la soirée, le chocolat, le praliné et le marron restent des valeurs sûres. Avec une grande tablée, deux bûches aux parfums opposés mettent tout le monde d'accord.",
+      ] },
+      { h: "Les parts, la commande, le service", p: [
+        "Comptez une part par personne, et un peu plus si la bûche est le seul dessert. Les commandes de Noël se prennent tôt : s'y prendre début décembre laisse le choix du parfum et de la taille.",
+        "Gardez la bûche au réfrigérateur jusqu'au repas et sortez-la quinze à vingt minutes avant de servir. Une bûche glacée demande une dizaine de minutes à température ambiante pour se couper proprement.",
+      ] },
+    ],
+    conseil: "Pour des tranches nettes, trempez la lame du couteau dans l'eau chaude et essuyez-la entre chaque part. Le glaçage ne se fissure pas et les couches restent bien visibles.",
+    appel: ["Votre bûche de Noël", "Les commandes sont ouvertes. Réservez la vôtre pour le 24 ou le 25."],
+  },
+  {
+    saison: "nouvel-an", slug: "reveillon-buffet-pieces-cocktail", image: "nouvel-an-2",
+    alt: "Plateau de pièces cocktail sucrées et salées pour le réveillon",
+    titre: "Réveillon du 31 : composer un buffet de pièces cocktail", repere: "Réveillon, 31 décembre",
+    resume: "Combien de pièces par personne, quel équilibre entre salé et sucré, quel ordre de service : nos repères pour un réveillon debout réussi.",
+    intro: "Le 31 décembre, on reste rarement assis. Le buffet de pièces cocktail permet de recevoir sans passer la soirée en cuisine, à condition d'avoir bien compté.",
+    parties: [
+      { h: "Combien de pièces prévoir", p: [
+        "Pour un apéritif suivi d'un repas, comptez six à huit pièces par personne. Si le buffet remplace le dîner, il en faut douze à quinze, dont trois ou quatre sucrées pour finir.",
+        "Mieux vaut peu de variétés bien choisies qu'une table trop dispersée. Cinq ou six pièces salées différentes et trois sucrées suffisent pour une soirée, et simplifient le service.",
+      ] },
+      { h: "L'équilibre du buffet", p: [
+        "Alternez les textures et les familles : une pièce au poisson, une végétale, une au fromage, une plus généreuse à base de pâte ou de pain. Prévoyez au moins une ou deux propositions sans viande ni poisson.",
+        "Servez du plus léger au plus riche. Les pièces froides et fraîches ouvrent la soirée, les pièces chaudes arrivent ensuite par petites séries pour rester à bonne température. Le sucré n'apparaît qu'en fin de soirée, à l'approche de minuit.",
+      ] },
+      { h: "Le dessert de minuit", p: [
+        "Après un long buffet, le dessert doit rester léger. Des mignardises, que l'on mange en une ou deux bouchées, conviennent mieux qu'un grand gâteau à découper au milieu des invités.",
+        "Si vous tenez à une pièce centrale, choisissez un entremets que l'on présente entier au moment des vœux. Côté verre, un champagne brut accompagne le salé, un demi-sec ou un vin doux se marie mieux avec les desserts.",
+      ] },
+    ],
+    conseil: "Sortez les pièces froides du réfrigérateur dix minutes avant de les servir, et ne dressez que la moitié du buffet au départ. Vous regarnirez les plateaux au fil de la soirée, et tout restera frais.",
+    appel: ["Votre réveillon du 31", "Pièces cocktail sucrées et salées, entremets de fête : parlons de votre soirée."],
+  },
+];
+// Compléments de mise en page du blog : catégorie, accroche en italique,
+// liste à puces (placée à la fin de la partie n° "apres") et citation.
+const FETES_PLUS = {
+  "galette": { cat: "Tradition", accroche: "la fève, la couronne et le partage", apres: 1, citation: "Une galette se juge au feuilletage avant de se juger à la fève.",
+    liste: ["<strong>La galette feuilletée</strong> : pâte feuilletée et frangipane, servie tiède.", "<strong>Le gâteau des rois</strong> : couronne briochée, fleur d'oranger et fruits confits.", "<strong>La fève</strong> : glissée dans l'une comme dans l'autre, elle désigne le roi ou la reine du jour."] },
+  "valentin": { cat: "Conseils", accroche: "le dernier mot du dîner", apres: 0, citation: "Pour deux, un dessert juste vaut mieux qu'un dessert spectaculaire.",
+    liste: ["<strong>Chocolat noir</strong> : intense, pour finir sur une note franche.", "<strong>Framboise</strong> : acidulée, pour alléger un repas copieux.", "<strong>Chocolat et framboise</strong> : le duo qui met souvent tout le monde d'accord."] },
+  "paques": { cat: "Chocolat", accroche: "à cacher, à casser, à garder", apres: 2, citation: "Un bon chocolat se reconnaît d'abord à l'oreille : il casse net.",
+    liste: ["<strong>Température</strong> : entre 16 et 18 °C, dans une pièce fraîche.", "<strong>Lumière</strong> : à l'abri, dans l'emballage d'origine.", "<strong>Odeurs</strong> : loin des épices, du café et du fromage.", "<strong>Réfrigérateur</strong> : à éviter, l'humidité fait blanchir le chocolat."] },
+  "meres": { cat: "Idée cadeau", accroche: "un cadeau qui se partage", apres: 1, citation: "Un bouquet se regarde, un dessert se partage.",
+    liste: ["<strong>Elle aime les fruits</strong> : framboise, fraise ou agrumes.", "<strong>Elle est gourmande</strong> : vanille, praliné ou chocolat.", "<strong>La famille est partagée</strong> : un coffret de petites pâtisseries."] },
+  "peres": { cat: "Chocolat", accroche: "noir, praliné, fondant", apres: 1, citation: "Le pourcentage de cacao donne une indication, jamais un verdict.",
+    liste: ["<strong>Le praliné</strong> : du croquant et une note grillée.", "<strong>La noisette</strong> : entière ou caramélisée, pour la mâche.", "<strong>Le café</strong> : en soutien du cacao, dans le dessert ou dans la tasse."] },
+  "halloween": { cat: "Saison", accroche: "la courge passe au dessert", apres: 0, citation: "Rôtie au four, la courge devient presque une confiture.",
+    liste: ["<strong>Potimarron</strong> : un goût de châtaigne, une chair dense.", "<strong>Butternut</strong> : douce, peu fibreuse, facile à mixer.", "<strong>Citrouille</strong> : trop aqueuse pour un dessert, parfaite à sculpter."] },
+  "noel": { cat: "Tradition", accroche: "du feu de cheminée à la table", apres: 1, citation: "Une bûche se choisit en pensant au repas qui la précède.",
+    liste: ["<strong>Roulée</strong> : génoise et crème, la version d'origine.", "<strong>Entremets</strong> : mousse, cœur et croustillant, plus légère.", "<strong>Glacée</strong> : à sortir dix minutes avant de la couper."] },
+  "nouvel-an": { cat: "Recevoir", accroche: "recevoir sans s'asseoir", apres: 0, citation: "Un buffet réussi, c'est celui que l'on regarnit sans y penser.",
+    liste: ["<strong>Apéritif avant un repas</strong> : six à huit pièces par personne.", "<strong>Buffet qui remplace le dîner</strong> : douze à quinze pièces.", "<strong>Part du sucré</strong> : trois ou quatre pièces pour finir."] },
+};
+const BLOG_DATE = ["2026-12-02", "2 décembre 2026"]; // publication des articles
+const ancre = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+// Espaces insécables avant : ; ? ! » et après « (pas de ponctuation orpheline en début de ligne).
+const insecable = (t) => t.replace(/ ([:;?!»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
+FETES.forEach((f) => {
+  Object.assign(f, FETES_PLUS[f.saison]);
+  for (const k of ["titre", "resume", "intro", "conseil", "citation"]) f[k] = insecable(f[k]);
+  f.liste = f.liste.map(insecable); f.appel = f.appel.map(insecable);
+  f.parties = f.parties.map((x) => ({ h: insecable(x.h), p: x.p.map(insecable) }));
+  f.url = `blog-${f.slug}.html`;
+  const mots = [f.intro, f.conseil, ...f.liste, ...f.parties.flatMap((x) => [x.h, ...x.p])].join(" ").replace(/<[^>]+>/g, "").split(/\s+/).length;
+  f.lecture = `${Math.max(1, Math.round(mots / 200))} min de lecture`;
+});
+// Ordre d'affichage du blog : la prochaine fête d'abord (la première est mise à la une).
+const BLOG = ["noel", "nouvel-an", "galette", "valentin", "paques", "meres", "peres", "halloween"].map((id) => FETES.find((f) => f.saison === id));
+SAISONS.forEach((s) => { s.article = FETES.find((f) => f.saison === s.id).url; });
+
+/* ------------------------------------------------------------------ */
+/* Section bûches de Noël (accueil, sous le header)                    */
+/* ------------------------------------------------------------------ */
+// Affichée du 20 novembre au 25 décembre. Après "limite" [mois, jour], la
+// section reprend le chapo et le bouton "apres".
+// Aperçu hors période : index.html?buches=1
+const BUCHES = {
+  sur: "La collection de Noël",
+  titre: "Laquelle sera\nsur votre table ?",
+  chapo: `Les bûches de la maison se réservent dès maintenant, à ${SITE.villes}. Commandes jusqu'au 15 décembre inclus.`,
+  cta: ["Commander ma bûche", "contact.html"],
+  video: ["noel-buches", "noel-buche-dubai", "Les bûches de Noël de la maison présentées dans un décor de fête"], // .mp4, affiche .webp, description
+  limite: [12, 15],
+  apres: { chapo: "Bûches de création, pains de fête et pièces à partager.", cta: ["Découvrir la boutique", "boutique.html"] },
+};
+function buchesClient(B) {
+  var sec = document.getElementById("buches");
+  var d = new Date(), y = d.getFullYear(), auj = new Date(y, d.getMonth(), d.getDate());
+  var force = /[?&]buches=1/.test(location.search);
+  if (!force && (auj < new Date(y, 10, 20) || auj > new Date(y, 11, 25))) { sec.remove(); return; }
+  var film = sec.querySelector("video");
+  if (matchMedia("(prefers-reduced-motion:reduce)").matches) { film.removeAttribute("autoplay"); film.controls = true; }
+  if (!force && auj > new Date(y, B.limite[0] - 1, B.limite[1])) {
+    sec.querySelector(".chapo").textContent = B.apres.chapo;
+    var lien = sec.querySelector(".btn");
+    lien.textContent = B.apres.cta[0]; lien.href = B.apres.cta[1];
+  }
+}
+const sectionBuches = () => `<section class="buches plein" id="buches" aria-labelledby="t-buches">
+  <div class="buches__fond" aria-hidden="true">${[[6, 30, 16, 0], [31, 14, 10, 1.4], [46, 74, 13, .6], [57, 24, 20, 2.1], [91, 16, 12, .9], [95, 76, 18, 1.7], [18, 88, 9, 2.6]].map((e) => `<i class="vitrine__etoile" style="left:${e[0]}%;top:${e[1]}%;width:${e[2]}px;animation-delay:${e[3]}s"></i>`).join("")}</div>
+  <div class="wrap buches__grille">
+    <div class="vitrine__texte">
+      <p class="vitrine__sur">${BUCHES.sur}</p>
+      <h2 class="titre" id="t-buches" data-monte>${BUCHES.titre.replace("\n", "<br>")}</h2>
+      <p class="chapo">${BUCHES.chapo}</p>
+      <div class="appel__actions" style="margin:0;justify-content:flex-start"><a class="btn" href="${BUCHES.cta[1]}">${BUCHES.cta[0]}</a><a class="btn btn--trait" href="${FETES.find((f) => f.saison === "noel").url}">Lire l'article</a></div>
+    </div>
+    <figure class="vitrine">
+      <div class="vitrine__arche"><video src="assets/media/saisons/${BUCHES.video[0]}.mp4" poster="assets/media/saisons/${BUCHES.video[1]}.webp" autoplay muted loop playsinline preload="metadata" aria-label="${BUCHES.video[2]}"></video></div>
+    </figure>
+  </div>
+</section>
+<script>(${buchesClient.toString()})(${JSON.stringify({ limite: BUCHES.limite, apres: BUCHES.apres }).replace(/</g, "\\u003c")})</script>`;
+
+const scriptSaisons = `<script>(${saisonsClient.toString()})(${JSON.stringify(SAISONS).replace(/</g, "\\u003c")})</script>`;
+
+/* ------------------------------------------------------------------ */
+/* Photos (Unsplash, licence libre). À remplacer par celles du client. */
+/* ------------------------------------------------------------------ */
+const U = (id, w = 1400) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`;
+const P = {
+  dressage: ["1705917893049-157904c1182d", "Gros plan sur des mains qui décorent un dessert"],
+  pince: ["1775513153018-0c7ac7899751", "Dressage minutieux à la pince"],
+  vitrine: ["1710077717714-976db5604dd7", "Table couverte de pâtisseries fines"],
+  tartes: ["1583338917451-face2751d8d5", "Vitrine de tartes aux fruits et gâteaux au chocolat"],
+  croissants: ["1623334044303-241021148842", "Croissants dorés sur une table"],
+  viennoiseries: ["1597528662465-55ece5734101", "Croissants et pains au chocolat avec ustensiles"],
+  entremets: ["1541781622821-8af65b6b449f", "Entremets rond et sa crème"],
+  cerises: ["1541781471917-c9644881afdf", "Gâteau aux cerises"],
+  chocolat: ["1541781304420-38fd3dd748ac", "Gâteau au chocolat"],
+  tranche: ["1541780509360-54c0e068c099", "Gâteau glacé blanc, tranché"],
+  cuillere: ["1541781550486-81b7a2328578", "Pâtisserie à la crème et sa cuillère"],
+  tablette: ["1541779859250-7c67d623e4da", "Tablette de chocolat et bocaux"],
+  citrons: ["1652282565239-449a2ee8c558", "Citrons frais"],
+  beurre: ["1588467850695-a898367ce465", "Farine, œufs et beurre sur un torchon"],
+  farine: ["1576186726580-a816e8b12896", "Farine et œufs"],
+  fouet: ["1540660290370-8aa90e451e8a", "Saladier, œufs, farine et fouet"],
+  pains: ["1509440159596-0249088772ff", "Pains de campagne et épis de blé"],
+  miche: ["1567042661848-7161ce446f85", "Miche de pain tenue à la main"],
+  levain: ["1767065888377-e5ffb4e39645", "Pain au levain sur une planche"],
+  buffet: ["1719512037593-ff130a27903a", "Table de desserts fleurie"],
+  reception: ["1780586383003-7a8bb9375ae9", "Table de desserts élégante avec pièce montée"],
+  plateaux: ["1561940329-7382e6704231", "Pâtisseries assorties sur plateaux"],
+  noisettes: ["1776267890138-bf9d8c9ac67f", "Coupes de fruits secs"],
+  fraises: ["1588467850140-763664599b53", "Fraises fraîches dans un bol"],
+};
+const media = (f, alt, forme = "paysage", extra = "", r = "") => `<figure class="ph ph--${forme} ${extra}" data-legende="${alt}"><img src="${r}assets/media/${f}" alt="${alt}" loading="lazy" decoding="async"></figure>`;
+const photo = (cle, forme = "paysage", extra = "", w = 1400) => {
+  const [id, alt] = P[cle];
+  return `<figure class="ph ph--${forme} ${extra}" data-legende="${alt}"><img src="${U(id, w)}" alt="${alt}" loading="lazy" decoding="async"></figure>`;
+};
+
+/* ------------------------------------------------------------------ */
+/* Trompe-l'œil : photos détourées (assets/trompe/<nom>.webp)          */
+/* Version coupée en deux : assets/trompe/coupe/<nom>.png (ou .webp).  */
+/* Tant que le fichier coupé n'existe pas, le clic est désactivé.      */
+/* ------------------------------------------------------------------ */
+const NOMS = { "poire-jaune": "poire jaune", "poire-verte": "poire verte", noix: "noix", "fruit-rouge": "fruit rouge", peche: "pêche", cacahuete: "cacahuète", vanille: "vanille", abricot: "abricot", fraise: "fraise" };
+function fruit(nom, { clic = false, cls = "", r = "", deco = false } = {}) {
+  const alt = deco ? "" : `Trompe-l'œil ${NOMS[nom]}`;
+  const coupe = deco ? "" : `<img class="fruit__coupe" src="${r}assets/trompe/coupe/${nom}.webp" alt="" aria-hidden="true">`;
+  const attrs = clic ? ` role="button" tabindex="0" aria-pressed="false" aria-label="Couper le trompe-l'œil ${NOMS[nom]}" data-curseur="Couper"` : "";
+  return `<div class="fruit ${clic ? "fruit--clic" : ""} ${cls}"${attrs}>${coupe}<img class="fruit__entier" src="${r}assets/trompe/${nom}.webp" alt="${alt}" width="840" height="840"${deco ? ' aria-hidden="true"' : ""}><i class="fruit__lame" aria-hidden="true"></i></div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Gabarit                                                             */
+/* ------------------------------------------------------------------ */
+const logo = (r) => `<span class="pastille"><img src="${r}assets/img/logo.png" alt="" width="414" height="414"></span>`;
+const marque = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c7 0 12 5 12 11 0 2-.5 3.6-1.4 5 2.7 1.4 4.400 4 4.400 7 0 5-4.500 8-10 8h-2v3h-6v-3h-2C9.500 34 5 31 5 26c0-3 1.700-5.600 4.400-7C8.500 17.600 8 16 8 14 8 8 13 3 20 3Z" fill="#B4472A"/><path d="M20 12v20M20 18l-5-4M20 23l6-5M20 28l-5-4" fill="none" stroke="#EBD49A" stroke-width="2" stroke-linecap="round"/></svg>`;
+const NAV = [
+  ["trompe-l-oeil.html", "Trompe-l'œil"],
+  ["evenements.html", "Événements"],
+  ["boutique.html", "La boutique"],
+  ["equipe.html", "L'équipe"],
+  ["ingredients.html", "Ingrédients"],
+  ["journal.html", "Recettes"],
+  ["blog.html", "Blog"],
+];
+
+function page({ fichier, titre, description, corps, racine = "", courant = "", ogType = "website", tete = "" }) {
+  const r = racine;
+  const liens = NAV.map(([h, t]) => `<a href="${r}${h}"${h === courant ? ' aria-current="page"' : ""}>${t}</a>`).join("");
+  const tel = SITE.telephone ? `<li><a href="tel:${SITE.telephone.replace(/\s/g, "")}">${SITE.telephone}</a></li>` : "";
+  const ld = {
+    "@context": "https://schema.org", "@type": "Bakery", name: SITE.nom,
+    description: "Pâtisserie fine, trompe-l'œil et boulangerie artisanale à Mimet.",
+    address: { "@type": "PostalAddress", addressLocality: SITE.ville, addressRegion: SITE.region, addressCountry: "FR", ...(SITE.adresse ? { streetAddress: SITE.adresse } : {}) },
+    ...(SITE.telephone ? { telephone: SITE.telephone } : {}), sameAs: [SITE.instagram],
+  };
+  const html = `<!doctype html>
+<html lang="fr" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${titre}</title>
+<meta name="description" content="${description}">
+<meta name="theme-color" content="#B4472A">
+<meta property="og:title" content="${titre}">
+<meta property="og:description" content="${description}">
+<meta property="og:type" content="${ogType}">
+<meta property="og:locale" content="fr_FR">
+<link rel="icon" href="${r}assets/img/logo.png" type="image/png">
+<link rel="preload" href="${r}assets/fonts/instrument-serif-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://images.unsplash.com">
+<link rel="stylesheet" href="${r}assets/css/style.css?v=16">
+<script>document.documentElement.className="js"</script>
+<script type="application/ld+json">${JSON.stringify(ld)}</script>
+${tete}</head>
+<body>
+<div class="rideau" aria-hidden="true">${logo(r)}</div>
+<header class="tete">
+  <a class="logo" href="${r}index.html" aria-label="${SITE.nom}, accueil">${logo(r)}<span>L'Arbre à Pain</span></a>
+  <nav class="nav" aria-label="Navigation principale">${liens}</nav>
+  <a class="btn" href="${r}contact.html">Demander un devis</a>
+  <button class="burger" aria-label="Ouvrir le menu" aria-expanded="false"><span></span><span></span></button>
+</header>
+<nav class="volet" aria-label="Menu">${liens}<a href="${r}contact.html">Demander un devis</a></nav>
+<main>
+${corps}
+</main>
+<footer class="pied">
+  <div class="wrap pied__grille">
+    <div class="pile-texte">
+      <span class="pastille pastille--xl"><img src="${r}assets/img/logo.png" alt="Logo L'Arbre à Pain, boulangerie et pâtisserie" width="414" height="414" loading="lazy"></span>
+      <p class="titre titre--m">Le pain du matin, l'illusion du dessert.</p>
+      <p class="note">Boulangerie, pâtisserie fine et trompe-l'œil à ${SITE.villes}.</p>
+    </div>
+    <div><h2>La maison</h2><ul>${NAV.map(([h, t]) => `<li><a href="${r}${h}">${t}</a></li>`).join("")}</ul></div>
+    <div><h2>Nous trouver</h2><ul>
+      <li>${SITE.adresse || SITE.villes}</li>
+      ${SITE.horaires ? `<li>${SITE.horaires}</li>` : ""}${tel}
+      <li><a href="${SITE.instagram}" target="_blank" rel="noopener">Instagram</a></li>
+      <li><a href="${r}contact.html">Demander un devis</a></li>
+    </ul></div>
+  </div>
+  <p class="pied__mot" aria-hidden="true">L'Arbre à Pain</p>
+  <div class="wrap pied__bas"><span>© ${new Date().getFullYear()} ${SITE.nom}</span><a href="${r}mentions-legales.html">Mentions légales</a><span>Fait par <a href="https://acco-lab.fr" target="_blank" rel="noopener">Acco-lab</a></span></div>
+</footer>
+<script src="${r}assets/vendor/gsap.min.js" defer></script>
+<script src="${r}assets/vendor/ScrollTrigger.min.js" defer></script>
+<script src="${r}assets/vendor/lenis.min.js" defer></script>
+<script src="${r}assets/js/main.js" defer></script>
+</body>
+</html>`;
+  writeFileSync(new URL(fichier, import.meta.url), html);
+}
+
+const appel = (titre, texte, r = "") => `<section class="appel plein">
+  <div class="wrap">
+    <h2 class="titre titre--l" data-monte>${titre}</h2>
+    <p class="chapo" style="margin:28px auto 0">${texte}</p>
+    <div class="appel__actions"><a class="btn btn--clair" href="${r}contact.html">Demander un devis</a><a class="btn btn--trait" href="${SITE.instagram}" target="_blank" rel="noopener">Voir les créations sur Instagram</a></div>
+  </div>
+</section>`;
+// image = [fichier dans assets/media/entetes, description, ton "sombre" ou "clair"] : header photo, sujet à droite, gauche libre pour le texte.
+const enteteImg = (image) => `<img class="entree__photo" src="assets/media/entetes/${image[0]}.webp" alt="${image[1]}" fetchpriority="high" decoding="async">`;
+const enteteCls = (image) => `entree entree--photo${image[2] === "clair" ? " entree--clair" : ""} plein`;
+const entree = ({ titre, chapo, fond = "fond-terre", f = "", image = null }) => image ? `<section class="${enteteCls(image)}">
+  ${enteteImg(image)}
+  <div class="wrap"><h1 class="titre titre--xl" data-monte>${titre}</h1><p class="chapo">${chapo}</p></div>
+</section>` : `<section class="entree plein ${fond}">
+  <div class="wrap"><h1 class="titre titre--xl" data-monte>${titre}</h1><p class="chapo">${chapo}</p></div>
+  ${f ? fruit(f, { cls: "entree__fruit", deco: true }) : ""}
+</section>`;
+
+/* ------------------------------------------------------------------ */
+/* Mur de réalisations : trois bandes verticales en défilement infini  */
+/* ------------------------------------------------------------------ */
+function mur({ id, titre, chapo, dossier, items, bouton = "Voir plus de réalisations sur Instagram", fond = "" }) {
+  const formes = ["4/5", "3/4", "9/14", "1/1", "4/5", "9/13"];
+  const tuile = ([f, alt], i, clone) => {
+    const extra = clone ? ' data-clone aria-hidden="true"' : "";
+    const sig = `<figcaption><span class="pastille"><img src="assets/img/logo.png" alt="" width="414" height="414" loading="lazy"></span><span><strong>L'Arbre à Pain</strong><em>${alt}</em></span></figcaption>`;
+    if (f.startsWith("v:")) { const [, v, p] = f.split(":"); return `<figure class="tuile tuile--video" style="aspect-ratio:9/14" data-i="${i}" data-titre="${alt}"${extra}><video src="${dossier}/${v}" poster="${dossier}/${p}" muted loop playsinline preload="none"${clone ? "" : ` aria-label="${alt}"`}></video><span class="tuile__badge">Vidéo</span>${sig}</figure>`; }
+    return `<figure class="tuile" style="aspect-ratio:${formes[i % formes.length]}" data-i="${i}" data-titre="${alt}"${extra}><img src="${dossier}/${f}" alt="${clone ? "" : alt}" loading="lazy" decoding="async">${sig}</figure>`;
+  };
+  const cols = [[], [], []];
+  items.forEach((r, i) => cols[i % 3].push([r, i]));
+  const bandes = cols.map((c, k) => `<div class="mur__col${k === 1 ? " mur__col--bas" : ""}" style="--duree:${[62, 74, 68][k]}s"><div class="mur__piste">${c.map(([r, i]) => tuile(r, i, false)).join("")}${c.map(([r, i]) => tuile(r, i, true)).join("")}</div></div>`).join("");
+  return `<section class="bloc realisations ${fond}" id="${id}" aria-labelledby="t-${id}">
+  <div class="wrap">
+    <div class="duo" style="align-items:end;margin-bottom:clamp(30px,5vw,70px)">
+      <h2 class="titre titre--l" id="t-${id}" data-monte>${titre}</h2>
+      <p class="chapo">${chapo}</p>
+    </div>
+    <div class="mur" data-mur>${bandes}</div>
+    <div class="mur__actions"><a class="btn" href="${SITE.instagram}" target="_blank" rel="noopener">${bouton}</a></div>
+  </div>
+</section>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Contenus                                                            */
+/* ------------------------------------------------------------------ */
+// Les neuf créations de la maison. 5e champ : composition, à compléter avec le client (vide = phrase générique).
+const CREATIONS = [
+  ["poire-jaune", "#F3D36B", "La poire jaune", "Une robe jaune vif, une queue brune et quelques taches de soleil, comme sur l'arbre.", ""],
+  ["poire-verte", "#C3D38B", "La poire verte", "Verte, lisse et brillante, avec ce galbe qu'on ne confond avec rien d'autre.", ""],
+  ["noix", "#D8BC9E", "La noix", "Une coque brune et ridée, luisante comme si on venait de la cirer.", ""],
+  ["fruit-rouge", "#E4A7B8", "Le fruit rouge", "Une sphère pourpre, perlée de gouttes, tendue comme une peau de cerise.", ""],
+  ["peche", "#F8C6B4", "La pêche", "Un velours rose poudré que l'on a envie de toucher avant de goûter.", ""],
+  ["cacahuete", "#EAD9A8", "La cacahuète", "Deux bosses, une coque gaufrée, la couleur exacte de l'apéritif.", ""],
+  ["vanille", "#D2C6B6", "La vanille", "Une gousse noire et charnue, piquée de grains, plus vraie que l'épice.", ""],
+  ["abricot", "#F8CB92", "L'abricot", "Un dégradé d'orange et de rouge, un sillon, un noyau qui pointe.", ""],
+  ["fraise", "#F1A8A0", "La fraise", "Rouge laqué, akènes en relief et collerette verte : il ne manque que le parfum.", ""],
+];
+const GENERIQUE = "Sous le velours : une coque fine, une mousse légère et un cœur qui surprend à la découpe.";
+
+const RECETTES = [
+  {
+    slug: "citron-trompe-l-oeil-maison", titre: "Un citron en trompe-l'œil à la maison", temps: "2 h de préparation, une nuit au froid", photo: "citrons",
+    resume: "La version accessible de nos trompe-l'œil : un moule, une mousse, une coque fine.",
+    intro: "Le trompe-l'œil demande de la patience plus que du matériel. Avec un moule demi-sphère et un thermomètre, on obtient déjà un résultat qui fait hésiter les invités.",
+    ingredients: ["3 citrons jaunes non traités", "150 g de sucre", "3 œufs", "120 g de beurre", "4 g de gélatine", "250 g de crème entière bien froide", "200 g de chocolat blanc", "60 g de beurre de cacao", "Colorant jaune liposoluble", "6 disques de biscuit amande"],
+    etapes: [
+      "Préparez le crémeux. Chauffez le jus et les zestes de citron avec le sucre et les œufs en fouettant jusqu'à 82 °C. Hors du feu, ajoutez la gélatine réhydratée puis le beurre en morceaux. Mixez et laissez refroidir.",
+      "Coulez un tiers du crémeux dans de petits moules pour former les cœurs. Placez-les au congélateur une heure.",
+      "Montez la crème en chantilly souple et incorporez-la délicatement au reste du crémeux tiédi à 25 °C.",
+      "Remplissez les moules demi-sphère aux deux tiers, enfoncez un cœur congelé, couvrez de mousse et fermez avec un disque de biscuit. Congelez une nuit.",
+      "Assemblez les demi-sphères deux par deux en étirant légèrement une extrémité pour former la pointe du citron.",
+      "Fondez le chocolat blanc et le beurre de cacao à 40 °C avec le colorant. Trempez chaque citron encore congelé, égouttez, puis tapotez la surface avec une brosse propre pour créer le grain de la peau.",
+      "Laissez revenir quatre heures au réfrigérateur avant de servir.",
+    ],
+    astuce: "Le grain de la peau fait tout. Tapotez la coque quand elle vient de figer, ni avant, ni après.",
+  },
+  {
+    slug: "pate-sablee-qui-ne-retracte-pas", titre: "La pâte sablée qui ne se rétracte pas", temps: "20 min de préparation, 2 h de repos", photo: "beurre",
+    resume: "Trois gestes simples pour des fonds de tarte nets, droits et bien dorés.",
+    intro: "Une pâte qui rétrécit à la cuisson est une pâte que l'on a trop travaillée ou pas assez reposée. La recette compte moins que le geste.",
+    ingredients: ["250 g de farine T55", "150 g de beurre froid", "95 g de sucre glace", "30 g de poudre d'amande", "1 œuf", "2 g de sel fin"],
+    etapes: [
+      "Sablez la farine, le sucre glace, la poudre d'amande et le sel avec le beurre froid coupé en dés, du bout des doigts, jusqu'à obtenir une texture de sable.",
+      "Ajoutez l'œuf et mélangez juste assez pour former une boule. Dès que la pâte se tient, arrêtez.",
+      "Étalez entre deux feuilles de papier cuisson sur 3 mm d'épaisseur. Réservez une heure au froid, à plat.",
+      "Foncez le cercle sans étirer la pâte : on la pose, on la pousse dans l'angle, on ne tire jamais dessus.",
+      "Remettez au froid une heure, ou vingt minutes au congélateur. Enfournez bien froid à 160 °C pendant 20 à 25 minutes.",
+    ],
+    astuce: "Un cercle perforé posé sur un tapis micro-perforé évite les billes de cuisson et donne un fond parfaitement plat.",
+  },
+  {
+    slug: "ganache-montee-vanille", titre: "La ganache montée vanille, base de tous nos décors", temps: "15 min de préparation, 12 h de repos", photo: "cuillere",
+    resume: "Souple, lisse, qui tient à la poche : la crème que l'on prépare la veille.",
+    intro: "La ganache montée est plus stable qu'une chantilly et plus légère qu'une crème au beurre. Son seul secret est le temps de repos.",
+    ingredients: ["400 g de crème entière à 35 % de matière grasse", "110 g de chocolat blanc de couverture", "1 gousse de vanille", "2 g de gélatine"],
+    etapes: [
+      "Chauffez 130 g de crème avec la gousse de vanille fendue et grattée. Laissez infuser dix minutes à couvert.",
+      "Réchauffez, ajoutez la gélatine réhydratée, puis versez en trois fois sur le chocolat blanc en mélangeant du centre vers l'extérieur.",
+      "Ajoutez les 270 g de crème froide restants et mixez sans incorporer d'air.",
+      "Filmez au contact et réservez douze heures au réfrigérateur.",
+      "Fouettez à vitesse moyenne jusqu'à ce que la crème forme un bec souple. Arrêtez-vous tôt : elle continue de se raffermir dans la poche.",
+    ],
+    astuce: "Si la ganache graine, elle a été trop fouettée. Ajoutez une cuillère de crème liquide froide et lissez à la maryse.",
+  },
+];
+
+// En-tête animé (la poire passe sous la lame), utilisé par la page trompe-l'œil.
+const hero = () => `<section class="hero plein" aria-label="Présentation">
+  <div class="hero__scene">
+    <div class="hero__titres">
+      <h1 class="titre titre--xl hero__t1"><span class="masque"><span class="ligne">Ceci n'est</span></span><span class="masque"><span class="ligne">pas <span class="barre">une poire.</span></span></span></h1>
+      <p class="titre titre--xl hero__t2" aria-hidden="true">C'est une pâtisserie.</p>
+    </div>
+    <div class="hero__fruit">
+      ${fruit("poire-jaune")}
+      <div class="hero__etiquettes" aria-hidden="true">
+        <span class="etiquette" style="--x:56;--y:27;--l:30"><i></i><b>le velours</b></span>
+        <span class="etiquette" style="--x:70;--y:46;--l:16"><i></i><b>la mousse</b></span>
+        <span class="etiquette" style="--x:52;--y:59;--l:34"><i></i><b>le cœur</b></span>
+        <span class="etiquette etiquette--g" style="--x:17.500;--y:60;--l:12"><i></i><b>la coque</b></span>
+      </div>
+    </div>
+    <div class="hero__bas">
+      <p>Pâtisserie fine, trompe-l'œil et boulangerie artisanale à ${SITE.villes}. Vingt-huit ans de métier derrière chaque création.</p>
+      <span class="hero__defile"><i></i>Faites défiler pour couper</span>
+    </div>
+  </div>
+</section>`;
+
+/* ------------------------------------------------------------------ */
+/* Accueil                                                             */
+/* ------------------------------------------------------------------ */
+page({
+  fichier: "index.html",
+  titre: "L'Arbre à Pain, pâtisserie fine et trompe-l'œil à Mimet",
+  description: "Pâtisserie premium à Mimet : trompe-l'œil plus vrais que nature, pièces fines pour vos événements, boulangerie et pâtisserie traditionnelle. 28 ans d'expérience.",
+  corps: `
+<section class="affiche affiche--accueil plein">
+  <div class="affiche__cadre"><img data-zoom src="assets/media/hero-accueil.jpg" alt="La boutique L'Arbre à Pain : vitrine de viennoiseries, pâtisseries et trompe-l'œil"></div>
+  <div class="affiche__texte wrap">
+    <h1 class="titre titre--xl" data-monte style="max-width:12ch">Pâtisserie fine et trompe-l'œil</h1>
+    <div class="affiche__bas">
+      <p class="chapo">Boulangerie et pâtisserie artisanales à ${SITE.villes}. Vingt-huit ans de métier derrière chaque création.</p>
+      <div class="appel__actions" style="margin:0"><a class="btn btn--clair" href="trompe-l-oeil.html">Voir les trompe-l'œil</a><a class="btn btn--trait" href="boutique.html">Découvrir la boutique</a></div>
+    </div>
+  </div>
+</section>
+${scriptSaisons}
+
+<div class="bandeau plein" aria-hidden="true"><div class="bandeau__piste">${`<span>28 ans d'expérience</span><span>Pâtisserie premium</span><span>Trompe-l'œil</span><span>Fait maison à ${SITE.ville}</span><span>Créations originales</span>`.repeat(4)}</div></div>
+
+${sectionBuches()}
+
+<section class="bloc plein fond-cacao" aria-label="Instagram">
+  <div class="wrap">
+    <!-- Elfsight Instagram Feed -->
+    <script src="https://elfsightcdn.com/platform.js" async></script>
+    <div class="elfsight-app-848279de-b3aa-497b-967c-59ba3ea53a24" data-elfsight-app-lazy></div>
+    <script>
+    // Le widget vit dans un shadow DOM : on y glisse une règle pour que l'en-tête du compte reste lisible sur fond cacao.
+    (function () {
+      var boite = document.querySelector('[class^="elfsight-app-"]');
+      var teinte = function () {
+        var racine = boite.querySelector(".es-embed-root");
+        if (!racine || !racine.shadowRoot) return false;
+        if (!racine.shadowRoot.querySelector("style[data-maison]")) {
+          var style = document.createElement("style");
+          style.setAttribute("data-maison", "");
+          style.textContent = '[class*="es-header"] a,[class*="es-header-account-counters"]{color:#FBF0E4!important}';
+          racine.shadowRoot.appendChild(style);
+        }
+        return true;
+      };
+      var essais = 0;
+      var tente = function () { if (!teinte() && essais++ < 40) setTimeout(tente, 250); };
+      new MutationObserver(function () { essais = 0; tente(); }).observe(boite, { childList: true, subtree: true });
+      tente();
+      // Le flux se charge après coup et change la hauteur de la page : on recalcule les sections épinglées plus bas (collection).
+      var minuteur;
+      new ResizeObserver(function () {
+        clearTimeout(minuteur);
+        minuteur = setTimeout(function () { if (window.ScrollTrigger) ScrollTrigger.refresh(); }, 150);
+      }).observe(boite);
+    })();
+    </script>
+  </div>
+</section>
+
+<section class="collection plein" aria-labelledby="t-collection">
+  <div class="collection__tete">
+    <h2 class="titre titre--l" id="t-collection" data-monte>La collection trompe-l'œil</h2>
+    <p class="chapo" style="max-width:24em">Neuf créations, toutes façonnées à la main. Regardez-les de près : aucune n'est un fruit.<span class="si-coupe"> Cliquez sur l'une d'elles pour passer la lame.</span></p>
+  </div>
+  <div class="collection__defile"><div class="collection__piste">
+    ${CREATIONS.map(([f, monde, nom, avant, apres]) => `<article class="creation" data-monde="${monde}">
+      <div class="creation__scene">${fruit(f, { clic: true })}<span class="astuce">Cliquez pour couper</span></div>
+      <h3 class="titre titre--m">${nom}</h3>
+      <div class="creation__etat"><p class="avant">${avant}</p><p class="apres">${apres || GENERIQUE}</p></div>
+    </article>`).join("")}
+    <article class="creation creation--fin" data-monde="#B4472A" data-encre="#FBF0E4">
+      <h3 class="titre titre--l">Et celles qui changent avec les saisons.</h3>
+      <a class="btn btn--clair" href="trompe-l-oeil.html">Découvrir le trompe-l'œil</a>
+    </article>
+  </div></div>
+</section>
+
+<section class="bloc" aria-labelledby="t-savoir">
+  <div class="wrap">
+    <h2 class="titre titre--l" id="t-savoir" data-monte style="max-width:12ch;margin-bottom:clamp(34px,5vw,70px)">Trois façons de vous régaler</h2>
+    <div class="pile">
+      <article class="carte carte--terre" style="--i:0">
+        <div class="carte__texte"><div><h3 class="titre titre--l">Trompe-l'œil</h3><ul><li>Neuf créations</li><li>Sur mesure</li><li>À l'unité ou en coffret</li></ul></div>
+          <div class="pile-texte"><p class="chapo">Des pâtisseries qui imitent le réel au point de faire hésiter. Le visuel étonne, le goût confirme.</p><a class="btn btn--clair" href="trompe-l-oeil.html">Voir les créations</a></div></div>
+        ${media("trompe-planche.jpg", "Assortiment de trompe-l'œil de la maison", "portrait")}
+      </article>
+      <article class="carte carte--pistache" style="--i:1">
+        <div class="carte__texte"><div><h3 class="titre titre--l">Pièces d'événement</h3><ul><li>Mariages</li><li>Anniversaires</li><li>Entreprises</li></ul></div>
+          <div class="pile-texte"><p class="chapo">Entremets, pièces montées et buffets sucrés dessinés pour votre réception, du premier échange à la livraison.</p><a class="btn" href="evenements.html">Préparer un événement</a></div></div>
+        ${photo("buffet", "portrait")}
+      </article>
+      <article class="carte carte--mie" style="--i:2">
+        <div class="carte__texte"><div><h3 class="titre titre--l">Tradition, sucré et salé</h3><ul><li>Pains</li><li>Viennoiseries</li><li>Tartes et classiques</li><li>Salé du midi</li></ul></div>
+          <div class="pile-texte"><p class="chapo">La boulangerie de tous les jours, faite avec le même soin que les pièces d'exception.</p><a class="btn" href="boutique.html">Entrer dans la boutique</a></div></div>
+        ${photo("croissants", "portrait")}
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="bloc plein fond-cacao chef" aria-labelledby="t-chef">
+  <div class="wrap chef__grille">
+    <div class="formateur__portrait">
+      <figure class="ph arche" data-legende="L'artisan boulanger de la maison"><img data-zoom src="assets/media/artisan-boulanger.jpg" alt="L'artisan boulanger de L'Arbre à Pain, bras croisés devant la vitrine de la boutique" loading="lazy" style="object-position:78% 50%"></figure>
+    </div>
+    <div class="pile-texte">
+      <h2 class="titre titre--l" id="t-chef" data-monte>Notre artiste boulanger</h2>
+      <p class="chapo">Boulanger et pâtissier de métier, il a repris une boulangerie au bord de la faillite pour en faire la maison que vous connaissez, avec une passion dévorante pour les métiers de bouche.</p>
+      <ul class="ans__liste chef__liste">
+        <li><p><strong>À 15 ans, l'apprentissage.</strong> Entre 15 et 20 ans, il décroche le CAP Pâtissier, le CAP Boulanger et le Brevet Professionnel de Boulanger.</p></li>
+        <li><p><strong>À 23 ans, le Canada.</strong> Deux années riches d'expériences et de découvertes, qui changent sa vision du métier.</p></li>
+        <li><p><strong>De retour en France, la maison.</strong> Une première boulangerie relevée, puis une seconde boutique, entouré de boulangers et de pâtissiers expérimentés.</p></li>
+      </ul>
+      <a class="btn btn--or" href="equipe.html">Rencontrer l'équipe</a>
+    </div>
+  </div>
+</section>
+
+<section class="bloc plein fond-mie" aria-labelledby="t-ingr">
+  <div class="wrap">
+    <div class="duo" style="align-items:end;margin-bottom:clamp(30px,5vw,60px)">
+      <h2 class="titre titre--l" id="t-ingr" data-monte>Ce que l'on met dedans</h2>
+      <p class="chapo">Pas de création réussie sans produit juste. Passez la souris sur un ingrédient.</p>
+    </div>
+    <ul class="ingredients">
+      ${[
+        ["Le beurre", "Il donne le feuilletage, le fondant et ce parfum que l'on reconnaît de la rue.", "beurre"],
+        ["La farine", "La base de tout. Elle décide de la croûte, de la mie et de la tenue d'un biscuit.", "farine"],
+        ["Les fruits", "De saison, mûrs, travaillés en confit, en compotée ou en mousse.", "fraises"],
+        ["Le chocolat", "En coque fine pour l'illusion, en ganache pour la gourmandise.", "tablette"],
+        ["Les fruits secs", "Noisette, amande, pistache : torréfiés et pressés pour nos pralinés.", "noisettes"],
+      ].map(([n, t, p]) => `<li data-photo="${U(P[p][0], 700)}"><div class="ingredient"><h3 class="titre titre--l">${n}</h3><div><p class="chapo">${t}</p>${photo(p, "paysage", "", 800)}</div></div></li>`).join("")}
+    </ul>
+    <p class="espace-h"><a class="lien" href="ingredients.html">Tout savoir sur nos ingrédients</a></p>
+  </div>
+  <div class="flotte" aria-hidden="true"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div>
+</section>
+
+<section class="bloc" aria-labelledby="t-journal">
+  <div class="wrap">
+    <div style="margin-bottom:clamp(30px,5vw,60px)">
+      <h2 class="titre titre--l" id="t-journal" data-monte>Les recettes de la maison</h2>
+      <p style="margin-top:clamp(16px,2vw,26px)"><a class="lien" href="journal.html">Toutes les recettes</a></p>
+    </div>
+    <div class="grille-3">
+      ${RECETTES.map((x) => `<a class="article-carte" href="journal/${x.slug}.html">${photo(x.photo, "haut", "", 800)}<span class="temps">${x.temps}</span><h3 class="titre titre--s">${x.titre}</h3><p>${x.resume}</p></a>`).join("")}
+    </div>
+  </div>
+</section>
+
+${appel("Une envie, une date, une idée folle ?", "Racontez-nous votre projet. Nous revenons vers vous avec une proposition et un devis.")}
+`,
+});
+
+/* ------------------------------------------------------------------ */
+/* Trompe-l'œil                                                        */
+/* ------------------------------------------------------------------ */
+page({
+  fichier: "trompe-l-oeil.html", courant: "trompe-l-oeil.html",
+  titre: "Pâtisserie trompe-l'œil à Mimet | L'Arbre à Pain",
+  description: "Fruits et créations en trompe-l'œil façonnés à la main à Mimet. Poire, noix, pêche, abricot, fraise : des pâtisseries plus vraies que nature, à l'unité ou sur commande.",
+  corps: `
+${hero()}
+<section class="bloc plein fond-terre feuillet"><div class="wrap duo duo--inverse">
+  <div class="duo__texte">
+    <h2 class="titre titre--l" data-monte>Tromper l'œil, jamais le palais</h2>
+    <div class="prose"><p class="chapo">Le trompe-l'œil est un exercice d'observation. Il faut regarder un fruit longtemps avant de savoir le refaire : son grain, ses défauts, la façon dont la lumière glisse dessus.</p>
+    <p>Chaque création est ensuite construite de l'intérieur vers l'extérieur. Un cœur, une mousse, un biscuit, puis une coque fine travaillée à la main et teintée couche après couche. Le résultat doit tenir deux promesses : faire hésiter au premier regard, et faire revenir après la première cuillère.</p></div>
+  </div>
+  ${media("trompe-mains.jpg", "Un trompe-l'œil présenté dans les mains, au-dessus d'un assortiment de créations", "portrait", "incline")}
+</div></section>
+<section class="bloc plein fond-mie"><div class="wrap">
+  <h2 class="titre titre--l" data-monte style="margin-bottom:clamp(30px,5vw,60px)">Les créations du moment</h2>
+  <div class="rubriques">
+    ${CREATIONS.map(([f, monde, nom, avant, apres]) => `<article class="rubrique creation" style="background:var(--farine)"><div class="creation__scene" style="background:var(--mie)">${fruit(f, { clic: true })}<span class="astuce">Cliquez pour couper</span></div><h3 class="titre titre--m">${nom}</h3><div class="creation__etat"><p class="avant">${avant}</p><p class="apres">${apres || GENERIQUE}</p></div></article>`).join("")}
+    <article class="rubrique rubrique--large fond-cacao"><h3 class="titre titre--m">Votre idée</h3><p>Un objet, un fruit, un clin d'œil à quelqu'un : nous créons aussi des trompe-l'œil sur mesure.</p><a class="btn btn--clair" href="contact.html">Proposer une idée</a></article>
+  </div>
+  <p class="note espace-h">La collection évolue avec les saisons et les arrivages. Demandez-nous les créations disponibles cette semaine.</p>
+</div></section>
+${mur({ id: "vitrine", titre: "En vitrine", dossier: "assets/media/trompe", bouton: "Voir les créations du moment sur Instagram",
+  chapo: "La sélection change avec les saisons et les envies du chef. Voici quelques créations passées en vitrine. Survolez pour mettre en pause, touchez une photo pour l'agrandir.",
+  items: [
+    ["trompe-assortiment.jpg", "Assortiment de trompe-l'œil"], ["trompe-mangue-coupee.jpg", "Trompe-l'œil mangue ouvert, cœur coulant"], ["trompe-fraise.jpg", "Trompe-l'œil fraise"],
+    ["trompe-citron-mangue.jpg", "Trompe-l'œil citron et mangue"], ["vitrine-trompe.jpg", "Vitrine de trompe-l'œil colorés"], ["trompe-pomme.jpg", "Trompe-l'œil pomme"],
+    ["trompe-cacahuete-framboise.jpg", "Trompe-l'œil cacahuète, fève de cacao et framboise"], ["trompe-kiwi.jpg", "Trompe-l'œil kiwi"], ["trompe-fruits-brillants.jpg", "Trompe-l'œil fruits au glaçage brillant"],
+    ["trompe-peche-noisette.jpg", "Trompe-l'œil pêche et noisette"], ["trompe-orange-mangue.jpg", "Trompe-l'œil orange"],
+    ["trompe-fraise-assiette.jpg", "Trompe-l'œil fraise sur assiette"], ["trompe-vitrine.jpg", "Trompe-l'œil en vitrine"], ["trompe-peches.jpg", "Trompe-l'œil pêches"],
+  ] })}
+<section class="bloc"><div class="wrap">
+  <h2 class="titre titre--l" data-monte style="max-width:14ch;margin-bottom:clamp(30px,5vw,60px)">Comment naît une illusion</h2>
+  <ol class="etapes">
+    <li><h3 class="titre titre--s">Observer</h3><p>On part du vrai fruit : sa forme, sa peau, ses nuances.</p></li>
+    <li><h3 class="titre titre--s">Composer</h3><p>Un cœur, une mousse et un biscuit pensés pour s'équilibrer.</p></li>
+    <li><h3 class="titre titre--s">Mouler</h3><p>L'ensemble prend forme au froid, puis il est sculpté à la main.</p></li>
+    <li><h3 class="titre titre--s">Peindre</h3><p>Une coque fine, des pigments, et les détails qui font douter.</p></li>
+  </ol>
+</div></section>
+${appel("Envie d'un coffret ou d'une pièce unique ?", "Les trompe-l'œil se commandent à l'avance. Dites-nous la date et le nombre de convives.")}`,
+});
+
+/* ------------------------------------------------------------------ */
+/* Événements                                                          */
+/* ------------------------------------------------------------------ */
+page({
+  fichier: "evenements.html", courant: "evenements.html",
+  titre: "Pâtisserie fine pour événements, mariages et réceptions | L'Arbre à Pain",
+  description: "Entremets, pièces montées et buffets sucrés sur mesure pour mariages, anniversaires et événements d'entreprise autour de Mimet. Devis sur demande.",
+  corps: `
+${entree({ titre: "Pâtisserie fine pour vos événements", chapo: "Un mariage, un anniversaire, une soirée d'entreprise : nous dessinons le dessert qui restera dans les conversations.", image: ["evenements", "Pièce montée ivoire décorée de fleurs en sucre, sur une table de réception", "sombre"] })}
+${mur({ id: "realisations", titre: "Nos réalisations", dossier: "assets/media/realisations",
+  chapo: "Entremets, pièces de fête et mignardises sortis de notre laboratoire, en photos et en vidéo. Survolez pour mettre en pause, touchez une image pour l'agrandir.",
+  items: [
+          ["entremets-rouge.jpg", "Entremets rouge miroir aux fruits rouges"], ["saint-honore.jpg", "Saint-honoré"], ["v:chef.mp4:chef-video.jpg", "Le chef au travail"], ["gateau-personnalise.jpg", "Gâteau personnalisé avec prénom"],
+          ["mignardises.jpg", "Plateau de mignardises colorées"], ["entremets-coeurs.jpg", "Entremets rose décoré de cœurs"], ["nid-chocolat.jpg", "Pièce en chocolat en forme de nid"], ["tarte-fruits-rouges.jpg", "Grande tarte aux fruits rouges"],
+          ["entremets-jaune.jpg", "Entremets exotique"], ["petits-gateaux.jpg", "Petits gâteaux individuels"], ["gateau-fruits-rouges.jpg", "Gâteau aux fruits rouges et feuille d'or"], ["entremets-citron.jpg", "Entremets citron"],
+          ["entremets-vanille.jpg", "Entremets vanille"], ["entremets-rouge-design.jpg", "Entremets rouge au décor graphique"], ["verrines.jpg", "Verrines de réception"], ["gateau-chocolat.jpg", "Gâteau au chocolat"],
+          ["mignardises-chocolat.jpg", "Mignardises au chocolat"],
+        ] })}
+<section class="bloc plein fond-mie"><div class="wrap">
+  <h2 class="titre titre--l" data-monte style="margin-bottom:clamp(30px,5vw,60px)">Ce que nous préparons</h2>
+  <div class="rubriques">
+    <article class="rubrique" style="background:var(--farine)"><h3 class="titre titre--m">Pièces de réception</h3><p>Entremets grand format, pièces montées et gâteaux signature, dessinés selon votre thème et le nombre d'invités.</p></article>
+    <article class="rubrique" style="background:var(--pistache)"><h3 class="titre titre--m">Buffets sucrés</h3><p>Mignardises, verrines, tartelettes et trompe-l'œil miniatures pour un buffet qui se regarde avant de se dévorer.</p></article>
+    <article class="rubrique" style="background:var(--peche)"><h3 class="titre titre--m">Cadeaux et entreprises</h3><p>Coffrets, créations aux couleurs d'une marque et commandes en volume pour vos équipes ou vos clients.</p></article>
+  </div>
+</div></section>
+<section class="bloc"><div class="wrap">
+  <h2 class="titre titre--l" data-monte style="max-width:14ch;margin-bottom:clamp(30px,5vw,60px)">De l'idée à la table</h2>
+  <ol class="etapes">
+    <li><h3 class="titre titre--s">Vous nous racontez</h3><p>La date, le lieu, le nombre de convives, vos envies et vos contraintes.</p></li>
+    <li><h3 class="titre titre--s">Nous proposons</h3><p>Une sélection de pièces, des parfums et un devis détaillé.</p></li>
+    <li><h3 class="titre titre--s">Nous créons</h3><p>Tout est fabriqué dans notre laboratoire, au plus près du jour J.</p></li>
+    <li><h3 class="titre titre--s">Vous recevez</h3><p>Retrait en boutique ou livraison selon le projet.</p></li>
+  </ol>
+</div></section>
+${appel("Parlons de votre réception", "Plus vous nous contactez tôt, plus nous pouvons aller loin dans la création.")}`,
+});
+
+/* ------------------------------------------------------------------ */
+/* Boutique                                                            */
+/* ------------------------------------------------------------------ */
+page({
+  fichier: "boutique.html", courant: "boutique.html",
+  titre: "Boulangerie pâtisserie artisanale à Mimet, sucré et salé | L'Arbre à Pain",
+  description: "Pains, viennoiseries, pâtisseries traditionnelles et salé du midi : la boulangerie artisanale L'Arbre à Pain à Mimet, tout est fait maison.",
+  corps: `
+${entree({ titre: "La boutique de tous les jours", chapo: "Le pain du matin, la viennoiserie encore tiède, la tarte du dimanche et le déjeuner sur le pouce.", fond: "fond-mie", f: "poire-verte" })}
+<section class="bloc"><div class="wrap duo">
+  ${photo("pains", "portrait")}
+  <div class="duo__texte"><h2 class="titre titre--l" data-monte>Le pain</h2><p class="chapo">Pétri, façonné et cuit sur place. Une croûte qui chante, une mie qui tient jusqu'au lendemain.</p>
+  <ul class="carte-liste" style="width:100%;grid-template-columns:1fr"><li><strong>Baguette de tradition</strong></li><li><strong>Pain de campagne</strong></li><li><strong>Pains spéciaux et aux graines</strong></li><li><strong>Fournée du week-end</strong></li></ul></div>
+</div></section>
+<section class="bloc plein fond-terre"><div class="wrap duo duo--inverse">
+  <div class="duo__texte"><h2 class="titre titre--l" data-monte>Viennoiseries et pâtisseries</h2><p class="chapo">Les classiques que l'on aime retrouver, travaillés avec la précision d'une pâtisserie fine.</p>
+  <ul class="carte-liste" style="width:100%;grid-template-columns:1fr;--trait:var(--farine)"><li><strong>Croissants et pains au chocolat</strong></li><li><strong>Éclairs, religieuses, mille-feuilles</strong></li><li><strong>Tartes de saison</strong></li><li><strong>Entremets à partager</strong></li></ul></div>
+  ${photo("tartes", "portrait")}
+</div></section>
+<section class="bloc"><div class="wrap duo">
+  ${photo("viennoiseries", "paysage")}
+  <div class="duo__texte"><h2 class="titre titre--l" data-monte>Le salé</h2><p class="chapo">Sandwichs, quiches et feuilletés préparés chaque matin pour le déjeuner.</p><p class="note">La carte change au fil des saisons. Passez nous voir ou suivez-nous sur Instagram pour les nouveautés.</p><a class="btn" href="${SITE.instagram}" target="_blank" rel="noopener">Voir les nouveautés</a></div>
+</div></section>
+${appel("Une commande pour le week-end ?", "Gâteau d'anniversaire, plateau de mignardises ou pains spéciaux : réservez à l'avance.")}`,
+});
+
+/* ------------------------------------------------------------------ */
+/* L'équipe (textes repris de la page équipe validée par le client)    */
+/* ------------------------------------------------------------------ */
+page({
+  fichier: "equipe.html", courant: "equipe.html",
+  titre: "L'équipe de L'Arbre à Pain et son formateur Béchir Hamed | L'Arbre à Pain",
+  description: "Au fournil, au laboratoire et en boutique : découvrez l'équipe de L'Arbre à Pain, à Mimet et Aix-en-Provence, et Béchir Hamed, le pâtissier qui l'a formée.",
+  corps: `
+<section class="affiche plein">
+  <div class="affiche__cadre"><img data-zoom src="assets/media/hero-equipe.jpg" alt="Saint-honoré présenté au laboratoire par un pâtissier"></div>
+  <div class="affiche__texte wrap">
+    <h1 class="titre titre--xl" data-monte>L'équipe de L'Arbre à Pain</h1>
+    <div class="affiche__bas">
+      <p class="chapo">Au fournil, au laboratoire et en boutique : celles et ceux qui font la maison chaque jour, et le pâtissier qui les a formés.</p>
+      <div class="appel__actions" style="margin:0"><a class="btn btn--clair" href="#equipe">Rencontrer l'équipe</a><a class="btn btn--trait" href="#formateur">Découvrir notre formateur</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="bloc" id="equipe">
+  <div class="wrap metiers">
+    <div class="metiers__texte">
+      <h2 class="titre titre--l" data-monte>Une équipe, trois métiers</h2>
+      <p class="chapo">Derrière chaque vitrine, il y a des mains. Celles qui pétrissent et façonnent le pain au fournil, celles qui montent, pochent et glacent les pâtisseries au laboratoire, et celles qui vous accueillent en boutique, à Mimet comme à Aix-en-Provence.</p>
+      <p>Tout ce que vous voyez en vitrine est fait par cette équipe, sur place, chaque jour.</p>
+    </div>
+    <ul class="metiers__liste">
+      <li class="metier metier--photo" style="--teinte:122,42,20" data-derive="-8"><img src="assets/media/metier-fournil.jpg" alt="Baguettes dorées à la sortie du four" loading="lazy"><h3 class="titre titre--l">Le fournil</h3><p>Pétrir, façonner, cuire. Le pain commence ici, bien avant l'ouverture.</p></li>
+      <li class="metier metier--photo" style="--teinte:43,20,12" data-derive="10"><img src="assets/media/metier-laboratoire.jpg" alt="Un pâtissier glace un entremets au chocolat" loading="lazy" style="object-position:50% 78%"><h3 class="titre titre--l">Le laboratoire</h3><p>Monter, pocher, glacer. Les pâtisseries et les trompe-l'œil y prennent forme.</p></li>
+      <li class="metier metier--photo" style="--teinte:122,42,20" data-derive="-6"><img src="assets/media/metier-boutique.jpg" alt="Une vendeuse tend un sac L'Arbre à Pain par-dessus le comptoir" loading="lazy" style="object-position:50% 28%"><h3 class="titre titre--l">La boutique</h3><p>Accueillir, conseiller, emballer. Le dernier geste avant votre table.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="formateur plein fond-cacao" id="formateur">
+  <p class="formateur__nom" aria-hidden="true" data-glisse="18">Béchir Hamed Béchir Hamed Béchir Hamed</p>
+  <div class="wrap formateur__grille">
+    <div class="formateur__portrait">
+      <figure class="ph arche" data-legende="Portrait de Béchir Hamed"><img data-zoom src="assets/media/bechir-hamed.jpg" alt="Portrait de Béchir Hamed, pâtissier formateur, bras croisés" loading="lazy"></figure>
+      <p class="formateur__badge"><span class="ans__chiffre" data-cible="28">28</span><span>ans de métier</span></p>
+    </div>
+    <div class="pile-texte">
+      <h2 class="titre titre--l" data-monte>Béchir Hamed, notre formateur</h2>
+      <p class="chapo">Reconnu à l'international pour son travail, avec 28 ans de métier, Béchir Hamed partage aujourd'hui son savoir-faire avec des professionnels et des passionnés. Trompe-l'œil, entremets, travail du chocolat, pochage : il enseigne les gestes, mais surtout la méthode et la rigueur qui vont avec.</p>
+      <p>C'est lui qui a formé l'équipe de L'Arbre à Pain. Les trompe-l'œil et les entremets de la maison sont réalisés chaque jour par nos pâtissiers, avec la méthode qu'il leur a transmise.</p>
+      ${SITE.instagramChef ? `<a class="btn btn--or" href="${SITE.instagramChef}" target="_blank" rel="noopener">Suivre Béchir Hamed sur Instagram</a>` : ""}
+    </div>
+  </div>
+</section>
+
+<section class="bloc transmis">
+  <div class="wrap transmis__grille">
+    <div class="transmis__video">
+      <div class="grandit"><video src="assets/media/artisan.mp4" poster="assets/media/artisan-video.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Un pâtissier de la maison au travail dans le laboratoire"></video></div>
+    </div>
+    <div class="pile-texte transmis__texte">
+      <h2 class="titre titre--l" data-monte>Ce qu'il a transmis à l'équipe</h2>
+      <p class="chapo">Au laboratoire de L'Arbre à Pain, ce sont nos pâtissiers qui pétrissent, tempèrent, pochent et glacent chaque jour. Ces gestes, ils les ont appris auprès de Béchir Hamed, avec une idée fixe : une pâtisserie doit donner envie avant même d'être goûtée, et tenir sa promesse à la première bouchée.</p>
+      <p>C'est cette exigence qui guide aujourd'hui les trompe-l'œil de la maison, réalisés par notre équipe : des fruits plus vrais que nature, travaillés comme des sculptures, mais pensés d'abord pour le goût.</p>
+      ${fruit("poire-verte", { cls: "transmis__fruit", deco: true })}
+    </div>
+  </div>
+</section>
+
+<section class="bloc plein fond-terre">
+  <div class="wrap--etroit">
+    <blockquote class="manifeste">« Le visuel attire. Le goût fait revenir. Il faut les deux, sinon ce n'est pas de la pâtisserie. »</blockquote>
+  </div>
+</section>
+
+<section class="bloc">
+  <div class="wrap">
+    <h2 class="titre titre--l" data-monte style="margin-bottom:clamp(30px,5vw,70px)">Ce qu'il nous a transmis</h2>
+    <ul class="valeurs">
+      <li class="valeur"><h3 class="titre titre--m">Le beau et le bon, ensemble</h3><p>Une création n'entre en vitrine que si elle réussit les deux.</p></li>
+      <li class="valeur"><h3 class="titre titre--m">Le fait maison, sans raccourci</h3><p>Crèmes, pâtes, inserts, glaçages : tout est fabriqué sur place.</p></li>
+      <li class="valeur"><h3 class="titre titre--m">La création originale</h3><p>Pas de copie. Chaque pièce part d'une idée, d'un fruit, d'une saison.</p></li>
+    </ul>
+  </div>
+</section>
+${appel("Une question, une création ?", "Écrivez-nous en quelques lignes, nous vous répondrons rapidement.")}`,
+});
+
+/* ------------------------------------------------------------------ */
+/* Ingrédients                                                         */
+/* ------------------------------------------------------------------ */
+const INGR = [
+  ["Le beurre", "Il fait le feuilletage des croissants, le fondant des sablés et le parfum des brioches. Nous le choisissons pour sa tenue au tourage et son goût franc.", "beurre"],
+  ["La farine", "Chaque pâte a sa farine. Force, finesse et taux d'hydratation décident de la mie d'un pain comme de la légèreté d'un biscuit.", "farine"],
+  ["Les œufs et la crème", "Ils donnent aux crèmes leur onctuosité et aux mousses leur légèreté. La fraîcheur n'est pas négociable.", "fouet"],
+  ["Les fruits", "Nous suivons les saisons. Un fruit mûr au bon moment demande moins de sucre et donne plus de goût.", "fraises"],
+  ["Le chocolat", "En coque d'un millimètre pour les trompe-l'œil, en ganache ou en croustillant pour le reste.", "tablette"],
+  ["Les fruits secs", "Noisettes, amandes et pistaches sont torréfiées puis broyées ici pour nos pralinés.", "noisettes"],
+];
+page({
+  fichier: "ingredients.html", courant: "ingredients.html",
+  titre: "Nos ingrédients et matières premières | L'Arbre à Pain",
+  description: "Beurre, farine, fruits de saison, chocolat et fruits secs : les matières premières que nous sélectionnons pour nos pâtisseries et nos pains à Mimet.",
+  corps: `
+${entree({ titre: "Les ingrédients", chapo: "Une création ne vaut que ce que l'on met dedans. Voici ce qui entre dans notre laboratoire.", image: ["ingredients", "Farine, beurre, chocolat, gousse de vanille et abricot sur un plan de travail clair", "clair"] })}
+${INGR.map(([n, t, p], i) => `<section class="bloc"${i % 2 ? ' style="padding-top:0"' : ' style="padding-top:clamp(40px,6vw,90px)"'}><div class="wrap duo ${i % 2 ? "duo--inverse" : ""}">
+  ${i % 2 ? `<div class="duo__texte"><h2 class="titre titre--l" data-monte>${n}</h2><p class="chapo">${t}</p></div>${photo(p, "paysage")}` : `${photo(p, "paysage")}<div class="duo__texte"><h2 class="titre titre--l" data-monte>${n}</h2><p class="chapo">${t}</p></div>`}
+</div></section>`).join("")}
+<section class="bloc plein fond-cacao"><div class="wrap--etroit"><p class="manifeste">Peu d'ingrédients, bien choisis, bien traités. Le reste est une affaire de temps et de main.</p></div></section>
+${appel("Une question sur une composition ?", "Allergènes, parfums, adaptations : nous vous répondons avant toute commande.")}`,
+});
+
+/* ------------------------------------------------------------------ */
+/* Journal                                                             */
+/* ------------------------------------------------------------------ */
+page({
+  fichier: "journal.html", courant: "journal.html",
+  titre: "Recettes et conseils de pâtissier | L'Arbre à Pain",
+  description: "Recettes de pâtisserie, gestes de professionnel et astuces de laboratoire par l'équipe de L'Arbre à Pain à Mimet.",
+  corps: `
+${entree({ titre: "Recettes et tours de main", chapo: "Ce que l'on apprend en vingt-huit ans de laboratoire, expliqué simplement pour votre cuisine.", image: ["recettes", "Un pâtissier poche une crème vanille dans un fond de tartelette", "sombre"] })}
+<section class="bloc"><div class="wrap"><div class="grille-3">
+  ${RECETTES.map((x) => `<a class="article-carte" href="journal/${x.slug}.html">${photo(x.photo, "haut", "", 800)}<span class="temps">${x.temps}</span><h2 class="titre titre--s">${x.titre}</h2><p>${x.resume}</p></a>`).join("")}
+</div></div></section>
+${appel("Vous préférez goûter l'original ?", "Les créations de la maison vous attendent en boutique et sur commande.")}`,
+});
+mkdirSync(new URL("journal/", import.meta.url), { recursive: true });
+for (const x of RECETTES) {
+  page({
+    fichier: `journal/${x.slug}.html`, racine: "../", courant: "journal.html",
+    titre: `${x.titre} | L'Arbre à Pain`, description: x.resume,
+    corps: `
+<section class="entree plein fond-mie"><div class="wrap"><p class="note" style="margin-bottom:18px"><a class="lien" href="../journal.html">Toutes les recettes</a></p><h1 class="titre titre--l" data-monte style="max-width:16ch">${x.titre}</h1><p class="chapo">${x.intro}</p><p class="note" style="margin-top:18px">${x.temps}</p></div></section>
+<section class="bloc" style="padding-top:clamp(40px,6vw,80px)"><div class="wrap">
+  ${photo(x.photo, "paysage", "", 1600)}
+  <div class="recette espace-h">
+    <aside><h2 class="titre titre--m" style="margin-bottom:14px">Ingrédients</h2><ul>${x.ingredients.map((i) => `<li>${i}</li>`).join("")}</ul></aside>
+    <div><h2 class="titre titre--m" style="margin-bottom:26px">Préparation</h2><ol>${x.etapes.map((e) => `<li><p>${e}</p></li>`).join("")}</ol>
+      <div class="rubrique fond-citron espace-h" style="min-height:0"><h3 class="titre titre--s">Le conseil du laboratoire</h3><p>${x.astuce}</p></div></div>
+  </div>
+</div></section>
+${appel("Pas le temps de pâtisser ?", "Commandez la version de la maison.", "../")}`,
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Blog : blog.html + un article par fête (blog-<slug>.html)           */
+/* ------------------------------------------------------------------ */
+const BASE = SITE.domaine || "https://arbrepain.nairox.fr";
+const ICONES = {
+  fleche: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`,
+  facebook: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>`,
+  whatsapp: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`,
+  email: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>`,
+  lien: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+  chevron: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`,
+};
+const auteur = `<span class="auteur"><span class="pastille"><img src="assets/img/logo.png" alt="" width="414" height="414" loading="lazy"></span><span><strong>L'équipe de L'Arbre à Pain</strong>Pâtisserie à ${SITE.ville}</span></span>`;
+const dateBlog = (x) => `<p class="billet__date"><time datetime="${BLOG_DATE[0]}">${BLOG_DATE[1]}</time> · ${x.lecture}</p>`;
+const billet = (x, h = "h3") => `<a class="billet" href="${x.url}">
+      <div class="ph ph--affiche"><img src="assets/media/saisons/${x.image}.webp" alt="${x.alt}" loading="lazy" decoding="async"><span class="billet__cat">${x.cat}</span></div>
+      ${dateBlog(x)}
+      <${h} class="titre titre--s">${x.titre}</${h}>
+      <p class="billet__extrait">${x.resume}</p>
+      <div class="billet__pied">${auteur}<span class="btn btn--trait btn--petit">Lire ${ICONES.fleche}</span></div>
+    </a>`;
+const fil = (...niveaux) => `<nav class="fil" aria-label="Fil d'Ariane">${niveaux.map(([t, h]) => (h ? `<a href="${h}">${t}</a>` : `<span>${t}</span>`)).join('<span aria-hidden="true">›</span>')}</nav>`;
+const ldBlog = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>\n`;
+
+page({
+  fichier: "blog.html", courant: "blog.html",
+  titre: "Le blog : fêtes, traditions et conseils de pâtissier | L'Arbre à Pain",
+  description: `Galette des rois, chocolats de Pâques, bûche de Noël : l'histoire des desserts de fête et les conseils de L'Arbre à Pain, pâtisserie à ${SITE.villes}.`,
+  tete: `<link rel="canonical" href="${BASE}/blog.html">\n<meta property="og:image" content="${BASE}/assets/media/saisons/${BLOG[0].image}.webp">\n` + ldBlog({ "@context": "https://schema.org", "@type": "Blog", name: "Le blog de L'Arbre à Pain", url: `${BASE}/blog.html`, inLanguage: "fr-FR", blogPost: BLOG.map((x) => ({ "@type": "BlogPosting", headline: x.titre, url: `${BASE}/${x.url}`, datePublished: BLOG_DATE[0] })) }),
+  corps: `
+<section class="${enteteCls(["blog", "", "sombre"])}">${enteteImg(["blog", "Part d'entremets chocolat et praliné sur une assiette ancienne"])}<div class="wrap">
+  ${fil(["Accueil", "index.html"], ["Blog"])}
+  <h1 class="titre titre--xl" data-monte>Le blog</h1>
+  <p class="accroche">fêtes, traditions et conseils de pâtissier</p>
+  <p class="chapo">L'histoire des desserts de fête, nos repères pour bien les choisir, les servir et les conserver, et la vie de la maison à ${SITE.villes}.</p>
+</div></section>
+
+<section class="bloc" aria-label="Article à la une" style="padding-bottom:0"><div class="wrap">
+  <a class="une" href="${BLOG[0].url}">
+    <div class="ph une__img"><img src="assets/media/saisons/${BLOG[0].image}.webp" alt="${BLOG[0].alt}" fetchpriority="high" decoding="async"></div>
+    <div class="une__corps">
+      <span class="une__sur">À la une · ${BLOG[0].cat}</span>
+      ${dateBlog(BLOG[0])}
+      <h2 class="titre titre--m">${BLOG[0].titre}</h2>
+      <p class="billet__extrait">${BLOG[0].resume}</p>
+      <div class="billet__pied">${auteur}<span class="btn btn--petit">Lire l'article ${ICONES.fleche}</span></div>
+    </div>
+  </a>
+</div></section>
+
+<section class="bloc" aria-labelledby="t-articles"><div class="wrap">
+  <h2 class="titre titre--l" id="t-articles" data-monte style="margin-bottom:clamp(30px,5vw,60px)">Tous nos articles</h2>
+  <div class="billets">
+    ${BLOG.slice(1).map((x) => billet(x)).join("\n    ")}
+  </div>
+</div></section>
+${appel("Vous préférez goûter l'original ?", "Les créations de la maison vous attendent en boutique et sur commande.")}`,
+});
+
+for (const x of BLOG) {
+  const liens = BLOG.filter((y) => y !== x);
+  const i = BLOG.indexOf(x);
+  const proches = [0, 1, 2].map((k) => BLOG[(i + 1 + k) % BLOG.length]);
+  const contenu = x.parties.map((s, k) => `
+      <h2 id="${ancre(s.h)}">${s.h}</h2>
+      ${s.p.map((t) => `<p>${t}</p>`).join("\n      ")}${k === x.apres ? `
+      <ul class="puces">${x.liste.map((l) => `<li>${l}</li>`).join("")}</ul>` : ""}${k === 0 ? `
+      <aside class="conseil"><p class="conseil__titre">Le conseil du laboratoire</p><p>${x.conseil}</p></aside>` : ""}${k === 1 ? `
+      <aside class="encart"><div><p class="encart__sur">Sur commande</p><h3 class="titre titre--s">${x.appel[0]}</h3><p>${x.appel[1]}</p><a class="btn btn--petit" href="contact.html">Nous écrire ${ICONES.fleche}</a></div><img src="assets/media/trompe-planche.jpg" alt="" loading="lazy" decoding="async"></aside>` : ""}${k === x.parties.length - 2 ? `
+      <blockquote class="citation"><p>«\u00a0${x.citation}\u00a0»</p><cite>L'équipe de L'Arbre à Pain</cite></blockquote>` : ""}`).join("");
+  page({
+    fichier: x.url, courant: "blog.html", ogType: "article",
+    titre: `${x.titre} | L'Arbre à Pain`, description: x.resume,
+    tete: `<link rel="canonical" href="${BASE}/${x.url}">\n<meta property="og:image" content="${BASE}/assets/media/saisons/${x.image}.webp">\n<meta name="twitter:card" content="summary_large_image">\n<meta property="article:published_time" content="${BLOG_DATE[0]}">\n<meta property="article:modified_time" content="${BLOG_DATE[0]}">\n` + ldBlog({ "@context": "https://schema.org", "@graph": [
+      { "@type": "BlogPosting", headline: x.titre, description: x.resume, image: `${BASE}/assets/media/saisons/${x.image}.webp`, datePublished: BLOG_DATE[0], dateModified: BLOG_DATE[0], author: { "@type": "Organization", name: SITE.nom, url: `${BASE}/equipe.html` }, publisher: { "@type": "Organization", name: SITE.nom, logo: { "@type": "ImageObject", url: `${BASE}/assets/img/logo.png` } }, mainEntityOfPage: `${BASE}/${x.url}`, inLanguage: "fr-FR" },
+      { "@type": "BreadcrumbList", itemListElement: [["Accueil", `${BASE}/`], ["Blog", `${BASE}/blog.html`], [x.titre, `${BASE}/${x.url}`]].map(([name, item], n) => ({ "@type": "ListItem", position: n + 1, name, item })) },
+    ] }),
+    corps: `
+<section class="entree plein fond-mie billet-tete"><div class="wrap billet-tete__grille">
+  <div>
+    ${fil(["Accueil", "index.html"], ["Blog", "blog.html"], [x.cat])}
+    <span class="billet-tete__cat">${x.cat}</span>
+    <h1 class="titre titre--l" data-monte>${x.titre}</h1>
+    <p class="accroche">${x.accroche}</p>
+    <p class="billet-tete__meta"><span>Publié le <time datetime="${BLOG_DATE[0]}">${BLOG_DATE[1]}</time></span><span>Mis à jour le <time datetime="${BLOG_DATE[0]}">${BLOG_DATE[1]}</time></span><span>${x.lecture}</span></p>
+    <a class="auteur auteur--lien" href="equipe.html" rel="author"><span class="pastille"><img src="assets/img/logo.png" alt="" width="414" height="414"></span><span><strong>L'équipe de L'Arbre à Pain</strong>Boulangerie et pâtisserie à ${SITE.villes}</span></a>
+  </div>
+  <figure class="ph billet-tete__img"><img src="assets/media/saisons/${x.image}.webp" alt="${x.alt}" fetchpriority="high" decoding="async"></figure>
+</div></section>
+
+<section class="bloc billet-corps"><div class="wrap billet-corps__grille">
+  <aside class="cote" aria-label="Outils de l'article">
+    <div class="boite">
+      <p class="boite__titre">Partager cet article</p>
+      <div class="partage">
+        <a data-partage="facebook" href="#" target="_blank" rel="noopener" aria-label="Partager sur Facebook">${ICONES.facebook}</a>
+        <a data-partage="whatsapp" href="#" target="_blank" rel="noopener" aria-label="Partager sur WhatsApp">${ICONES.whatsapp}</a>
+        <a data-partage="email" href="#" aria-label="Partager par e-mail">${ICONES.email}</a>
+        <button type="button" id="copier" aria-label="Copier le lien">${ICONES.lien}</button>
+      </div>
+    </div>
+    <details class="boite sommaire" id="sommaire" open>
+      <summary><span class="boite__titre">Sommaire</span>${ICONES.chevron}</summary>
+      <nav aria-label="Sommaire de l'article"><ol>${x.parties.map((s) => `<li><a href="#${ancre(s.h)}">${s.h}</a></li>`).join("")}</ol></nav>
+    </details>
+    <div class="mini">
+      <img src="assets/media/trompe-vitrine.jpg" alt="" loading="lazy" decoding="async">
+      <div class="mini__corps">
+        <p class="encart__sur">La maison</p>
+        <h3 class="titre titre--s">Nos trompe-l'œil</h3>
+        <p>Des fruits qui n'en sont pas, façonnés à la main à ${SITE.ville}.</p>
+        <a class="btn btn--petit" href="trompe-l-oeil.html">Les découvrir ${ICONES.fleche}</a>
+      </div>
+    </div>
+  </aside>
+  <article class="texte">
+    <p class="texte__intro">${x.intro}</p>${contenu}
+  </article>
+</div></section>
+
+<section class="bloc fond-mie plein" aria-labelledby="t-liens"><div class="wrap">
+  <div class="liens__tete"><h2 class="titre titre--l" id="t-liens" data-monte>Nos articles en lien</h2><a class="lien" href="blog.html">Tous les articles</a></div>
+  <div class="billets">
+    ${proches.map((y) => billet(y)).join("\n    ")}
+  </div>
+</div></section>
+${appel(x.appel[0], x.appel[1])}
+<script>
+(function () {
+  var url = encodeURIComponent(location.href.split("#")[0]);
+  var titre = encodeURIComponent(document.querySelector("h1").textContent.trim());
+  var cibles = { facebook: "https://www.facebook.com/sharer/sharer.php?u=" + url, whatsapp: "https://wa.me/?text=" + titre + "%20" + url, email: "mailto:?subject=" + titre + "&body=" + url };
+  document.querySelectorAll("[data-partage]").forEach(function (a) { a.href = cibles[a.getAttribute("data-partage")]; });
+  var copier = document.getElementById("copier");
+  copier.addEventListener("click", function () {
+    var fait = function () { copier.classList.add("est-copie"); copier.setAttribute("aria-label", "Lien copié"); setTimeout(function () { copier.classList.remove("est-copie"); copier.setAttribute("aria-label", "Copier le lien"); }, 1800); };
+    if (navigator.clipboard) navigator.clipboard.writeText(location.href.split("#")[0]).then(fait, fait); else fait();
+  });
+  var sommaire = document.getElementById("sommaire");
+  var etroit = function () { return matchMedia("(max-width:900px)").matches; };
+  if (etroit()) sommaire.removeAttribute("open");
+  var liens = [].slice.call(sommaire.querySelectorAll("a"));
+  var titres = liens.map(function (a) { return document.getElementById(a.getAttribute("href").slice(1)); });
+  var actif = function () { var i = 0; titres.forEach(function (h, k) { if (h.getBoundingClientRect().top < 170) i = k; }); liens.forEach(function (a, k) { a.classList.toggle("est-actif", k === i); }); };
+  addEventListener("scroll", actif, { passive: true }); actif();
+  liens.forEach(function (a) { a.addEventListener("click", function () { if (etroit()) sommaire.removeAttribute("open"); }); });
+})();
+</script>`,
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Contact                                                             */
+/* ------------------------------------------------------------------ */
+page({
+  fichier: "contact.html",
+  titre: "Contact et devis | L'Arbre à Pain, Mimet",
+  description: "Demandez un devis pour vos trompe-l'œil, pièces d'événement ou commandes spéciales. L'Arbre à Pain, boulangerie pâtisserie à Mimet.",
+  corps: `
+${entree({ titre: "Demander un devis", chapo: "Dites-nous ce que vous imaginez. Nous vous répondons avec une proposition claire.", image: ["devis", "Poire en trompe-l'œil dans sa boîte, prête à être emportée", "sombre"] })}
+<section class="bloc"><div class="wrap duo" style="align-items:start">
+  <div class="pile-texte">
+    <h2 class="titre titre--m">Nous trouver</h2>
+    <p class="chapo">${SITE.adresse || `${SITE.ville}, ${SITE.region}`}</p>
+    ${SITE.horaires ? `<p>${SITE.horaires}</p>` : ""}
+    ${SITE.telephone ? `<a class="btn" href="tel:${SITE.telephone.replace(/\s/g, "")}">Appeler le ${SITE.telephone}</a>` : ""}
+    <a class="btn btn--trait" href="${SITE.instagram}" target="_blank" rel="noopener">Nous écrire sur Instagram</a>
+    <p class="note">Pour les événements, comptez idéalement trois semaines de délai.</p>
+  </div>
+  <form class="formulaire" data-email="${SITE.email}" novalidate>
+    <div class="champ"><label for="nom">Votre nom</label><input id="nom" name="Nom" autocomplete="name" required></div>
+    <div class="champ"><label for="tel">Téléphone</label><input id="tel" name="Téléphone" type="tel" autocomplete="tel" required></div>
+    <div class="champ"><label for="mail">E-mail</label><input id="mail" name="E-mail" type="email" autocomplete="email"></div>
+    <div class="champ"><label for="projet">Votre projet</label><select id="projet" name="Projet"><option>Trompe-l'œil</option><option>Événement ou réception</option><option>Gâteau sur commande</option><option>Formation</option><option>Autre demande</option></select></div>
+    <div class="champ"><label for="date">Date souhaitée</label><input id="date" name="Date" type="date"></div>
+    <div class="champ"><label for="nb">Nombre de personnes</label><input id="nb" name="Personnes" type="number" min="1" inputmode="numeric"></div>
+    <div class="champ champ--large"><label for="msg">Dites-nous en plus</label><textarea id="msg" name="Message" rows="5"></textarea></div>
+    <div class="champ--large"><button class="btn" type="submit">Envoyer ma demande</button></div>
+    <p class="formulaire__retour" role="status"></p>
+  </form>
+</div></section>`,
+});
+
+page({
+  fichier: "mentions-legales.html",
+  titre: "Mentions légales | L'Arbre à Pain",
+  description: "Mentions légales du site L'Arbre à Pain.",
+  corps: `
+<section class="entree plein fond-mie"><div class="wrap"><h1 class="titre titre--l">Mentions légales</h1></div></section>
+<section class="bloc" style="padding-top:clamp(40px,6vw,80px)"><div class="wrap--etroit prose">
+  <p><strong>Éditeur du site.</strong> ${SITE.nom}, ${SITE.adresse || SITE.ville + ", " + SITE.region}. Raison sociale, SIRET et directeur de la publication : à compléter.</p>
+  <p><strong>Conception et réalisation.</strong> Acco-lab, acco-lab.fr.</p>
+  <p><strong>Hébergement.</strong> À compléter.</p>
+  <p><strong>Crédits photographiques.</strong> Photographies d'illustration issues d'Unsplash, à remplacer par les photographies de la maison.</p>
+  <p><strong>Données personnelles.</strong> Les informations transmises via le formulaire servent uniquement à répondre à votre demande. Vous pouvez demander leur suppression à tout moment.</p>
+</div></section>`,
+});
+
+mkdirSync(new URL("assets/img/", import.meta.url), { recursive: true });
+console.log("Site généré.");
