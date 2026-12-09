@@ -1307,7 +1307,7 @@ ${entree({ titre: "Demander un devis", chapo: "Dites-nous ce que vous imaginez. 
     <a class="btn btn--trait" href="${SITE.instagram}" target="_blank" rel="noopener">Nous écrire sur Instagram</a>
     <p class="note">Pour les événements, comptez idéalement trois semaines de délai.</p>
   </div>
-  <form class="formulaire" action="https://app.acco-lab.fr/api/forms/cmvnp53280005pgnyrnxp9135" method="POST">
+  <form class="formulaire" action="https://app.acco-lab.fr/api/forms/cmw5f93rc0009pgh73x5l4kll" method="POST">
     <input type="hidden" name="formulaire" value="Demande de devis">
     <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
     <div class="champ"><label for="nom">Votre nom</label><input id="nom" name="Nom" autocomplete="name" required></div>
