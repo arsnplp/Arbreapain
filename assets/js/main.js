@@ -230,17 +230,23 @@
     });
   }
 
-  /* ---------- Formulaire de devis (envoi par e-mail du visiteur) ---------- */
+  /* ---------- Formulaire de devis (envoi vers la plateforme ACCO, sans quitter la page) ---------- */
   const form = $(".formulaire");
-  if (form) form.addEventListener("submit", (e) => {
+  if (form) form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const d = new FormData(form);
     const retour = $(".formulaire__retour", form);
-    const dest = form.dataset.email;
-    if (!dest) { retour.textContent = "L'adresse de réception n'est pas encore configurée. Contactez-nous sur Instagram en attendant."; return; }
-    const corps = [...d.entries()].map(([k, v]) => `${k} : ${v}`).join("\n");
-    location.href = `mailto:${dest}?subject=${encodeURIComponent("Demande de devis : " + (d.get("Projet") || ""))}&body=${encodeURIComponent(corps)}`;
-    retour.textContent = "Votre messagerie s'ouvre avec la demande prête à envoyer.";
+    const bouton = $("button[type=submit]", form);
+    bouton.disabled = true;
+    retour.textContent = "Envoi en cours…";
+    try {
+      const rep = await fetch(form.action, { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } });
+      const json = await rep.json().catch(() => ({}));
+      if (rep.ok && json.ok) { retour.textContent = "Merci ! Nous vous répondons très vite."; form.reset(); }
+      else retour.textContent = json.error || "L'envoi n'a pas abouti. Réessayez dans un instant.";
+    } catch (err) {
+      retour.textContent = "L'envoi n'a pas abouti. Vérifiez votre connexion et réessayez.";
+    }
+    bouton.disabled = false;
   });
 
   /* ---------- Manifeste : les mots se lisent au défilement ---------- */

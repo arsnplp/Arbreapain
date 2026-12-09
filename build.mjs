@@ -597,7 +597,7 @@ ${corps}
 <script src="${r}assets/vendor/gsap.min.js" defer></script>
 <script src="${r}assets/vendor/ScrollTrigger.min.js" defer></script>
 <script src="${r}assets/vendor/lenis.min.js" defer></script>
-<script src="${r}assets/js/main.js" defer></script>
+<script src="${r}assets/js/main.js?v=2" defer></script>
 </body>
 </html>`;
   writeFileSync(new URL(fichier, import.meta.url), html);
@@ -1307,7 +1307,9 @@ ${entree({ titre: "Demander un devis", chapo: "Dites-nous ce que vous imaginez. 
     <a class="btn btn--trait" href="${SITE.instagram}" target="_blank" rel="noopener">Nous écrire sur Instagram</a>
     <p class="note">Pour les événements, comptez idéalement trois semaines de délai.</p>
   </div>
-  <form class="formulaire" data-email="${SITE.email}" novalidate>
+  <form class="formulaire" action="https://app.acco-lab.fr/api/forms/cmvnp53280005pgnyrnxp9135" method="POST">
+    <input type="hidden" name="formulaire" value="Demande de devis">
+    <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
     <div class="champ"><label for="nom">Votre nom</label><input id="nom" name="Nom" autocomplete="name" required></div>
     <div class="champ"><label for="tel">Téléphone</label><input id="tel" name="Téléphone" type="tel" autocomplete="tel" required></div>
     <div class="champ"><label for="mail">E-mail</label><input id="mail" name="E-mail" type="email" autocomplete="email"></div>
