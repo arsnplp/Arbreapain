@@ -1,2 +1,8 @@
 .DS_Store
 node_modules
+# Hors publication : originaux du photographe, brouillons, fichiers de travail
+photo/
+_to_delete/
+dossier sans titre/
+.playwright-mcp/
+.claude/

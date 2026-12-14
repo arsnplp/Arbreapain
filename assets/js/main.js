@@ -195,6 +195,14 @@
   }));
 
   /* ---------- Mur de réalisations : voir plus, vidéos, visionneuse ---------- */
+  // Vidéos muettes « data-auto » : lecture quand elles arrivent à l'écran, pause quand on les quitte
+  const autos = $$("video[data-auto]");
+  if (autos.length && "IntersectionObserver" in window) {
+    const calme = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const veille = new IntersectionObserver((es) => es.forEach((e) => { e.isIntersecting && !calme ? e.target.play().catch(() => {}) : e.target.pause(); }), { threshold: 0.35 });
+    autos.forEach((v) => veille.observe(v));
+  }
+
   const mur = $("[data-mur]");
   if (mur) {
     const plus = $("[data-mur-plus]");
