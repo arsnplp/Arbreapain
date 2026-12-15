@@ -1,1 +1,65 @@
-[]
+[
+  {
+    "slug": "baguette-de-tradition-choisir-conserver-rechauffer",
+    "date": "2026-12-15",
+    "image": "assets/media/metier-fournil.jpg",
+    "alt": "Baguettes de tradition alignées à la sortie du four, certaines bien dorées, d'autres plus blanches, croûte grignée et craquelée",
+    "titre": "La baguette de tradition : la choisir, la garder, la réchauffer",
+    "cat": "Conseils",
+    "accroche": "la croûte, la mie et les bons gestes à la maison",
+    "resume": "Choisir sa baguette de tradition, la garder croustillante et la réchauffer sans la dessécher : les conseils du fournil de L'Arbre à Pain, à Mimet et à Aix.",
+    "intro": "Pendant les fêtes, la table se remplit et le pain passe souvent au second plan. C'est pourtant lui qui accompagne le foie gras, le fromage et les sauces. À L'Arbre à Pain, à Mimet et à Aix-en-Provence, la baguette de tradition est le pain qui a fait la réputation de la maison. Voici comment la reconnaître, la choisir et la garder bonne jusqu'au dernier morceau.",
+    "parties": [
+      {
+        "h": "Une tradition se reconnaît à sa recette courte",
+        "p": [
+          "La baguette de tradition n'est pas une simple baguette plus rustique. En France, son nom est encadré par le décret pain de 1993 : farine de blé, eau, sel, levure ou levain, et pas d'additif. Une recette courte, qui laisse toute la place au temps et à la main.",
+          "Chez nous, chaque baguette est façonnée à la main et cuite sur place. Le résultat se voit et se goûte : une croûte dorée et croustillante, une mie couleur crème, irrégulière et bien alvéolée. Les grignes, ces entailles faites avant la cuisson, s'ouvrent en oreilles qui craquent sous les doigts."
+        ]
+      },
+      {
+        "h": "Blanche ou dorée, une question de goût",
+        "p": [
+          "Toutes les baguettes ne sortent pas du four avec la même robe. Une baguette plus blanche a une croûte fine et une mie très tendre. Une baguette bien dorée a une croûte plus épaisse et des notes grillées, presque de noisette.",
+          "Aucune n'est meilleure que l'autre. La blanche se marie bien avec un foie gras ou un beurre doux. La dorée tient tête aux fromages affinés et aux plats en sauce. En <a href=\"boutique.html\">boutique</a>, dites-nous simplement comment vous l'aimez : on vous la choisit."
+        ]
+      },
+      {
+        "h": "Garder le croustillant jusqu'au soir",
+        "p": [
+          "Le pain n'aime ni l'humidité ni le froid du réfrigérateur. Au frais, l'amidon de la mie durcit plus vite et la baguette rassit en quelques heures. Gardez-la plutôt à température ambiante, dans son sac en papier ou dans un torchon propre, loin des sources de chaleur.",
+          "Évitez le sachet plastique fermé : il retient l'humidité et ramollit la croûte. Et posez la baguette sur sa face coupée, à plat sur la planche, pour que la mie ne sèche pas.",
+          "Nos fournées se suivent tout au long de la journée. Le plus simple reste donc de passer au bon moment : une baguette achetée en fin d'après-midi sera parfaite pour le dîner."
+        ]
+      },
+      {
+        "h": "Congeler et réchauffer sans dessécher",
+        "p": [
+          "Pour les grandes tablées de fin d'année, la congélation est une alliée. Congelez la baguette le jour même, entière ou coupée en tronçons, bien enveloppée dans un sac hermétique. Plus elle est fraîche au moment de la congeler, meilleure elle sera à la sortie.",
+          "Pour la réchauffer, passez la croûte sous un filet d'eau ou humidifiez-la avec la main, puis glissez-la quelques minutes dans un four bien chaud, directement sur la grille. L'eau se transforme en vapeur et la croûte retrouve son craquant. Laissez-la tiédir un instant avant de la couper.",
+          "Le four à micro-ondes, lui, est à éviter : il ramollit le pain sur le moment, puis le rend dur et caoutchouteux en refroidissant."
+        ]
+      },
+      {
+        "h": "Les bons accords pour la table des fêtes",
+        "p": [
+          "Une tradition se suffit souvent à elle-même, avec un beurre de qualité. Pour un repas de fête, prévoyez plutôt plusieurs baguettes que l'on coupe au fil du repas qu'une seule tranchée à l'avance : le pain coupé sèche vite.",
+          "Coupez-la en biais pour les toasts et l'apéritif, en tronçons pour le fromage. Et si vous recevez nombreux, pensez aussi à nos pains spéciaux, qui se réservent à l'avance comme nos plateaux de mignardises. Pour une réception plus large, la page <a href=\"evenements.html\">événements</a> vous montre ce que la maison prépare pour vos tables."
+        ]
+      }
+    ],
+    "conseil": "Achetez votre baguette le jour où vous la mangez, et coupez-la seulement au moment de servir. Si vous devez la préparer à l'avance, gardez-la entière dans un torchon : c'est la mie à l'air libre qui sèche la première.",
+    "liste": [
+      "<strong>Le torchon ou le sac en papier</strong> : ils laissent respirer la croûte sans dessécher la mie.",
+      "<strong>Jamais au réfrigérateur</strong> : le froid fait rassir le pain plus vite qu'à température ambiante.",
+      "<strong>La congélation le jour même</strong> : en sac hermétique, entière ou en tronçons.",
+      "<strong>Un peu d'eau et un four chaud</strong> : pour redonner du craquant à la croûte en quelques minutes."
+    ],
+    "apres": 2,
+    "citation": "Un bon pain se juge à la croûte qui chante et à la mie qui sent le blé.",
+    "appel": [
+      "Du pain pour vos tables de fêtes ?",
+      "Baguettes de tradition, pains spéciaux ou plateau de mignardises : écrivez-nous pour réserver à l'avance, à Mimet ou à Aix-en-Provence."
+    ]
+  }
+]
