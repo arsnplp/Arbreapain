@@ -16,7 +16,7 @@ const SITE = {
   email: "", // adresse qui reçoit les demandes de devis
   adresse: "", // rue + code postal
   horaires: "", // ex. "Du mardi au dimanche, 6h30 à 19h30"
-  domaine: "https://appatisserie.com",
+  domaine: "https://appatisserie.fr",
 };
 
 /* ------------------------------------------------------------------ */
