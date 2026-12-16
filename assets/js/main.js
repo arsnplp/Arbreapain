@@ -218,15 +218,15 @@
     document.body.appendChild(boite);
     const zone = $(".visionneuse__media", boite);
     let courant = 0;
-    const visibles = () => $$(".tuile:not([data-clone])", mur).sort((a, b) => a.dataset.i - b.dataset.i);
+    const visibles = () => $$(".tuile:not([data-clone])", mur).filter((t) => !t.closest("li[hidden]")).sort((a, b) => a.dataset.i - b.dataset.i);
     const montre = (i) => {
       const liste = visibles(); courant = (i + liste.length) % liste.length;
       const t = liste[courant], v = $("video", t), im = $("img:not(.pastille img)", t);
-      zone.innerHTML = (v ? `<video src="${v.getAttribute("src")}" controls autoplay loop playsinline></video>` : `<img src="${$(":scope > img", t).getAttribute("src")}" alt="${t.dataset.titre}">`) + `<p>${t.dataset.titre}</p>`;
+      zone.innerHTML = (v ? `<video src="${v.getAttribute("src")}" controls autoplay loop playsinline></video>` : `<img src="${t.dataset.grand || $(":scope > img", t).getAttribute("src")}" alt="${t.dataset.titre}">`) + `<p>${t.dataset.titre}</p>`;
       boite.classList.add("est-ouverte"); if (lenis) lenis.stop();
     };
     const ferme = () => { boite.classList.remove("est-ouverte"); zone.innerHTML = ""; if (lenis) lenis.start(); };
-    mur.addEventListener("click", (e) => { const t = e.target.closest(".tuile"); if (t) montre(+t.dataset.i); });
+    mur.addEventListener("click", (e) => { const t = e.target.closest(".tuile"); if (!t) return; const k = visibles().indexOf(t); montre(k < 0 ? +t.dataset.i : k); });
     boite.addEventListener("click", (e) => {
       if (e.target.closest("[data-prec]")) montre(courant - 1);
       else if (e.target.closest("[data-suiv]")) montre(courant + 1);

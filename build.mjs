@@ -1,23 +1,35 @@
 // Génère les pages statiques du site L'Arbre à Pain.
 // Usage : node build.mjs   (aucune dépendance)
-import { writeFileSync, mkdirSync, readFileSync, existsSync } from "node:fs";
+import { writeFileSync, mkdirSync, readFileSync, existsSync, readdirSync, unlinkSync } from "node:fs";
 
 /* ------------------------------------------------------------------ */
 /* À COMPLÉTER avec le client                                          */
 /* ------------------------------------------------------------------ */
 const SITE = {
   nom: "L'Arbre à Pain",
-  ville: "Mimet",
-  villes: "Mimet et Aix-en-Provence",
+  ville: "Aix-en-Provence",
+  villes: "Aix-en-Provence et Mimet",
   region: "Bouches-du-Rhône",
   instagram: "https://www.instagram.com/boulangerie_l_arbre_a_pain/",
   instagramChef: "", // lien Instagram de Béchir Hamed
   telephone: "", // ex. "04 42 00 00 00"
   email: "", // adresse qui reçoit les demandes de devis
-  adresse: "", // rue + code postal
+  adresse: "29 rue Espariat, 13100 Aix-en-Provence", // boutique principale du site
+  rue: "29 rue Espariat", codePostal: "13100",
   horaires: "", // ex. "Du mardi au dimanche, 6h30 à 19h30"
   domaine: "https://appatisserie.fr",
 };
+
+// Les deux boutiques (page Contact, pied de page). La première est la boutique principale du site.
+const carteUrl = (q) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+const ADRESSES = [
+  { ville: "Aix-en-Provence", rue: "29 rue Espariat", cp: "13100 Aix-en-Provence", adresse: "29 rue Espariat, 13100 Aix-en-Provence", recherche: "29 rue Espariat, 13100 Aix-en-Provence",
+    texte: "Notre adresse au cœur d'Aix, à deux pas du centre historique.",
+    image: "boutique-aix.jpg", alt: "Intérieur de la boutique L'Arbre à Pain à Aix-en-Provence" },
+  { ville: "Mimet", rue: "Parking Intermarché", cp: "13105 Mimet", adresse: "Parking Intermarché, 13105 Mimet", recherche: "L'Arbre à Pain Parking Intermarché Mimet",
+    texte: "Notre boutique à Mimet, avec toute notre gamme de pâtisseries.",
+    image: "boutique-mimet.jpg", alt: "Vitrine de pâtisseries de la boutique L'Arbre à Pain à Mimet" },
+].map((a) => ({ ...a, carte: carteUrl(a.recherche), itineraire: "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(a.recherche), integre: "https://www.google.com/maps?q=" + encodeURIComponent(a.recherche) + "&z=16&output=embed" }));
 
 /* ------------------------------------------------------------------ */
 /* Headers de saison (accueil)                                         */
@@ -65,8 +77,8 @@ const SAISONS = [
   { id: "noel", // 20 novembre au 25 décembre
     titre: "Les bûches\nde Noël",
     chapo: "Bûches de création, pains de fête et pièces à partager. Les commandes de Noël sont ouvertes.",
-    cta: ["Commander ma bûche", "contact.html"],
-    images: [["noel-1", "sombre", "Bûche de Noël au chocolat, branche de sapin et boules dorées"]] },
+    cta: ["Commander ma bûche", "contact.html?demande=buche#commande"],
+    images: [["noel-2", "clair", "Deux bûches de Noël en trompe-l'œil, façon rondins, devant des sapins enneigés"]] },
   { id: "nouvel-an", // 26 au 31 décembre
     titre: "Finir l'année\nen beauté",
     chapo: "Entremets de réveillon et pièces cocktail, sucrées et salées, pour recevoir le 31.",
@@ -74,11 +86,9 @@ const SAISONS = [
     images: [["nouvel-an-2", "clair", "Plateau de pièces cocktail sucrées et salées"]] },
 ];
 
-// Code exécuté dans le navigateur, juste après le header de l'accueil.
-function saisonsClient(S) {
-  var sec = document.querySelector(".affiche--accueil");
-  if (!sec) return;
-  var d = new Date(), y = d.getFullYear();
+// Renvoie l'identifiant de la période de fête en cours (ou null). Exécuté dans le navigateur.
+// Sert au header de l'accueil et à l'article épinglé du blog. Test : ?saison=noel
+function bornesSaisons(y) {
   var J = function (m, j) { return new Date(y, m - 1, j); };
   var plus = function (dt, n) { var x = new Date(dt); x.setDate(x.getDate() + n); return x; };
   var dimanche = function (m, rang) { // rang 1, 2, 3... ou -1 pour le dernier du mois
@@ -101,13 +111,24 @@ function saisonsClient(S) {
     "noel": [J(11, 20), J(12, 25)],
     "nouvel-an": [J(12, 26), J(12, 31)]
   };
-  var auj = J(d.getMonth() + 1, d.getDate());
+  return bornes;
+}
+
+function saisonDuJour() {
+  var d = new Date(), bornes = bornesSaisons(d.getFullYear());
+  var auj = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   var force = (location.search.match(/[?&]saison=([a-z-]+)/) || [])[1];
-  var s = null;
-  S.forEach(function (x) {
-    var p = bornes[x.id];
-    if (!s && (force ? x.id === force : p && auj >= p[0] && auj <= p[1])) s = x;
-  });
+  if (force) return bornes[force] ? force : null;
+  for (var id in bornes) if (auj >= bornes[id][0] && auj <= bornes[id][1]) return id;
+  return null;
+}
+
+// Code exécuté dans le navigateur, juste après le header de l'accueil.
+function saisonsClient(S) {
+  var sec = document.querySelector(".affiche--accueil");
+  if (!sec) return;
+  var actif = saisonDuJour(), s = null;
+  S.forEach(function (x) { if (!s && x.id === actif) s = x; });
   if (!s) return;
 
   // Carrousel : l'affiche de saison d'abord, puis l'affiche classique de la maison.
@@ -216,7 +237,7 @@ const FETES = [
       ] },
       { h: "Frangipane au nord, brioche au sud", p: [
         "Dans la moitié nord, la galette est feuilletée et garnie de frangipane, un mélange de crème d'amande et de crème pâtissière. Une bonne galette se reconnaît à son feuilletage régulier, bien doré, et à une garniture généreuse qui sent l'amande plutôt que l'arôme.",
-        "En Provence, on lui préfère souvent le gâteau des rois : une couronne briochée parfumée à la fleur d'oranger, couverte de sucre en grains et de fruits confits. À Mimet et à Aix-en-Provence, les deux écoles ont leurs fidèles. Rien n'interdit d'ailleurs de servir l'une et l'autre.",
+        "En Provence, on lui préfère souvent le gâteau des rois : une couronne briochée parfumée à la fleur d'oranger, couverte de sucre en grains et de fruits confits. À Aix-en-Provence comme à Mimet, les deux écoles ont leurs fidèles. Rien n'interdit d'ailleurs de servir l'une et l'autre.",
       ] },
       { h: "La servir et la conserver", p: [
         "Une galette feuilletée se déguste tiède. Passez-la dix minutes au four à 150 °C juste avant de servir : le feuilletage retrouve son croustillant et la frangipane son moelleux. Évitez le micro-ondes, qui ramollit la pâte.",
@@ -408,7 +429,21 @@ const FETES_PLUS = {
   "nouvel-an": { cat: "Recevoir", accroche: "recevoir sans s'asseoir", apres: 0, citation: "Un buffet réussi, c'est celui que l'on regarnit sans y penser.",
     liste: ["<strong>Apéritif avant un repas</strong> : six à huit pièces par personne.", "<strong>Buffet qui remplace le dîner</strong> : douze à quinze pièces.", "<strong>Part du sucré</strong> : trois ou quatre pièces pour finir."] },
 };
-const BLOG_DATE = ["2026-12-02", "2 décembre 2026"]; // publication des articles
+// Mise en ligne du blog. Un article de fête sort au début de la première période de sa fête
+// qui suit cette date (celui dont la période était en cours ce jour-là sort ce jour-là).
+const LANCEMENT = "2026-12-01";
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const AUJ = iso(new Date());
+// Les pages des articles qui sortent dans les 45 jours sont déjà générées (non référencées, absentes des listes)
+// pour que le site reste juste entre deux générations.
+const BIENTOT = iso(new Date(Date.now() + 45 * 864e5));
+const sortieFete = (id) => {
+  for (const an of [0, 1, 2].map((k) => Number(LANCEMENT.slice(0, 4)) + k)) {
+    const [debut, fin] = bornesSaisons(an)[id].map(iso);
+    if (debut <= LANCEMENT && LANCEMENT <= fin) return LANCEMENT;
+    if (debut > LANCEMENT) return debut;
+  }
+};
 const ancre = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 // Espaces insécables avant : ; ? ! » et après « (pas de ponctuation orpheline en début de ligne).
 const insecable = (t) => t.replace(/ ([:;?!»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
@@ -425,10 +460,16 @@ for (const a of ARTICLES) {
   if (!Array.isArray(a.parties) || a.parties.length < 3 || a.parties.some((x) => !x.h || !Array.isArray(x.p) || !x.p.length)) throw new Error(`blog-articles.json : « parties » invalide pour « ${a.slug} » (au moins 3 parties, chacune avec h et p)`);
   if (!Array.isArray(a.liste) || !a.liste.length || !Array.isArray(a.appel) || a.appel.length !== 2) throw new Error(`blog-articles.json : « liste » ou « appel » invalide pour « ${a.slug} »`);
   if (!Number.isInteger(a.apres) || a.apres < 0 || a.apres >= a.parties.length) a.apres = 0;
+  if (a.saison !== undefined && !SAISONS.some((x) => x.id === a.saison)) throw new Error(`blog-articles.json : « saison » inconnue pour « ${a.slug} » : ${a.saison}`);
+  if (a.date > iso(new Date(Date.now() + 2 * 864e5))) throw new Error(`blog-articles.json : la date de « ${a.slug} » est dans le futur (${a.date})`);
   a.img = a.image; a.jour = [a.date, dateFr(a.date)];
 }
 if (new Set([...ARTICLES, ...FETES].map((x) => x.slug)).size !== ARTICLES.length + FETES.length) throw new Error("blog-articles.json : deux articles ont le même slug");
-FETES.forEach((f) => { Object.assign(f, FETES_PLUS[f.saison]); f.img = `assets/media/saisons/${f.image}.webp`; f.jour = BLOG_DATE; });
+FETES.forEach((f) => { Object.assign(f, FETES_PLUS[f.saison]); f.img = `assets/media/saisons/${f.image}.webp`; f.date = sortieFete(f.saison); f.jour = [f.date, dateFr(f.date)]; });
+{ // Deux articles du fichier, ou deux articles de fête, ne sortent jamais le même jour.
+  const vus = {};
+  for (const x of [...ARTICLES, 0, ...FETES]) { if (!x) { for (const k in vus) delete vus[k]; continue; } if (vus[x.date]) throw new Error(`Blog : « ${x.slug} » et « ${vus[x.date]} » ont la même date (${x.date})`); vus[x.date] = x.slug; }
+}
 [...FETES, ...ARTICLES].forEach((f) => {
   for (const k of ["titre", "resume", "intro", "conseil", "citation"]) f[k] = insecable(f[k]);
   f.liste = f.liste.map(insecable); f.appel = f.appel.map(insecable);
@@ -437,9 +478,18 @@ FETES.forEach((f) => { Object.assign(f, FETES_PLUS[f.saison]); f.img = `assets/m
   const mots = [f.intro, f.conseil, ...f.liste, ...f.parties.flatMap((x) => [x.h, ...x.p])].join(" ").replace(/<[^>]+>/g, "").split(/\s+/).length;
   f.lecture = `${Math.max(1, Math.round(mots / 200))} min de lecture`;
 });
-// Ordre d'affichage du blog : la prochaine fête d'abord (la première est mise à la une).
-const BLOG = [...ARTICLES].sort((a, b) => b.date.localeCompare(a.date)).concat(["noel", "nouvel-an", "galette", "valentin", "paques", "meres", "peres", "halloween"].map((id) => FETES.find((f) => f.saison === id)));
+// Le blog, du plus récent au plus ancien. PUBLIES : déjà sortis. A_VENIR : sortent dans les 45 jours
+// (page générée, masquée dans la liste jusqu'à leur date). Le reste n'existe pas encore sur le site.
+const TOUS = [...ARTICLES, ...FETES].sort((a, b) => b.date.localeCompare(a.date));
+const PUBLIES = TOUS.filter((x) => x.date <= AUJ);
+const A_VENIR = TOUS.filter((x) => x.date > AUJ && x.date <= BIENTOT);
+const BLOG = [...A_VENIR, ...PUBLIES];
+if (!PUBLIES.length) throw new Error("Blog : aucun article publié");
 SAISONS.forEach((s) => { s.article = FETES.find((f) => f.saison === s.id).url; });
+// Article épinglé en tête du blog pendant chaque période de fête : le plus récent article
+// rattaché à la fête (champ « saison » de blog-articles.json), sinon l'article de fête de la maison.
+const NOMS_FETES = { galette: "Galette des rois", valentin: "Saint-Valentin", paques: "Pâques", meres: "Fête des mères", peres: "Fête des pères", halloween: "Automne", noel: "Noël", "nouvel-an": "Réveillon" };
+const EPINGLES = Object.fromEntries(SAISONS.map((s) => [s.id, TOUS.find((x) => ARTICLES.includes(x) && x.saison === s.id) || FETES.find((f) => f.saison === s.id)]));
 // Noël : le second bouton du header mène à la galerie des bûches plutôt qu'à l'article.
 SAISONS.find((s) => s.id === "noel").second = ["Voir la collection", "produits.html#buches"];
 
@@ -453,7 +503,7 @@ const BUCHES = {
   sur: "La collection de Noël",
   titre: "Laquelle sera\nsur votre table ?",
   chapo: `Les bûches de la maison se réservent dès maintenant, à ${SITE.villes}. Commandes jusqu'au 15 décembre inclus.`,
-  cta: ["Commander ma bûche", "contact.html"],
+  cta: ["Commander ma bûche", "contact.html?demande=buche#commande"],
   video: ["noel-buches", "noel-buche-dubai", "Les bûches de Noël de la maison présentées dans un décor de fête"], // .mp4, affiche .webp, description
   limite: [12, 15],
   apres: { chapo: "Bûches de création, pains de fête et pièces à partager.", cta: ["Découvrir la boutique", "boutique.html"] },
@@ -487,7 +537,7 @@ const sectionBuches = () => `<section class="buches plein" id="buches" aria-labe
 </section>
 <script>(${buchesClient.toString()})(${JSON.stringify({ limite: BUCHES.limite, apres: BUCHES.apres }).replace(/</g, "\\u003c")})</script>`;
 
-const scriptSaisons = `<script>(${saisonsClient.toString()})(${JSON.stringify(SAISONS).replace(/</g, "\\u003c")})</script>`;
+const scriptSaisons = `<script>(function(){${bornesSaisons.toString()};${saisonDuJour.toString()};(${saisonsClient.toString()})(${JSON.stringify(SAISONS).replace(/</g, "\\u003c")})})()</script>`;
 
 /* ------------------------------------------------------------------ */
 /* Photos (Unsplash, licence libre). À remplacer par celles du client. */
@@ -559,8 +609,9 @@ function page({ fichier, titre, description, corps, racine = "", courant = "", o
   const tel = SITE.telephone ? `<li><a href="tel:${SITE.telephone.replace(/\s/g, "")}">${SITE.telephone}</a></li>` : "";
   const ld = {
     "@context": "https://schema.org", "@type": "Bakery", name: SITE.nom,
-    description: "Pâtisserie fine, trompe-l'œil et boulangerie artisanale à Mimet.",
-    address: { "@type": "PostalAddress", addressLocality: SITE.ville, addressRegion: SITE.region, addressCountry: "FR", ...(SITE.adresse ? { streetAddress: SITE.adresse } : {}) },
+    description: "Pâtisserie fine, trompe-l'œil et boulangerie artisanale à Aix-en-Provence.",
+    address: { "@type": "PostalAddress", addressLocality: SITE.ville, addressRegion: SITE.region, addressCountry: "FR", streetAddress: SITE.rue, postalCode: SITE.codePostal },
+    hasMap: ADRESSES[0].carte,
     ...(SITE.telephone ? { telephone: SITE.telephone } : {}), sameAs: [SITE.instagram],
   };
   const html = `<!doctype html>
@@ -578,19 +629,19 @@ function page({ fichier, titre, description, corps, racine = "", courant = "", o
 <link rel="icon" href="${r}assets/img/logo.png" type="image/png">
 <link rel="preload" href="${r}assets/fonts/instrument-serif-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://images.unsplash.com">
-<link rel="stylesheet" href="${r}assets/css/style.css?v=19">
+<link rel="stylesheet" href="${r}assets/css/style.css?v=28">
 <script>document.documentElement.className="js"</script>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
-${tete}</head>
+${tete.includes('rel="canonical"') ? "" : `<link rel="canonical" href="${SITE.domaine}/${fichier === "index.html" ? "" : fichier}">\n`}${tete}</head>
 <body>
 <div class="rideau" aria-hidden="true">${logo(r)}</div>
 <header class="tete">
   <a class="logo" href="${r}index.html" aria-label="${SITE.nom}, accueil">${logo(r)}<span>L'Arbre à Pain</span></a>
   <nav class="nav" aria-label="Navigation principale">${liens}</nav>
-  <a class="btn" href="${r}contact.html">Demander un devis</a>
+  <a class="btn" href="${r}contact.html">Contact</a>
   <button class="burger" aria-label="Ouvrir le menu" aria-expanded="false"><span></span><span></span></button>
 </header>
-<nav class="volet" aria-label="Menu">${liens}<a href="${r}contact.html">Demander un devis</a></nav>
+<nav class="volet" aria-label="Menu">${liens}<a href="${r}contact.html">Contact</a></nav>
 <main>
 ${corps}
 </main>
@@ -603,10 +654,10 @@ ${corps}
     </div>
     <div><h2>La maison</h2><ul>${NAV.map(([h, t]) => `<li><a href="${r}${h}">${t}</a></li>`).join("")}</ul></div>
     <div><h2>Nous trouver</h2><ul>
-      <li>${SITE.adresse || SITE.villes}</li>
+      ${ADRESSES.map((a) => `<li><a href="${r}contact.html#adresses">${a.adresse}</a></li>`).join("")}
       ${SITE.horaires ? `<li>${SITE.horaires}</li>` : ""}${tel}
       <li><a href="${SITE.instagram}" target="_blank" rel="noopener">Instagram</a></li>
-      <li><a href="${r}contact.html">Demander un devis</a></li>
+      <li><a href="${r}contact.html">Contact</a></li>
     </ul></div>
   </div>
   <p class="pied__mot" aria-hidden="true">L'Arbre à Pain</p>
@@ -615,7 +666,7 @@ ${corps}
 <script src="${r}assets/vendor/gsap.min.js" defer></script>
 <script src="${r}assets/vendor/ScrollTrigger.min.js" defer></script>
 <script src="${r}assets/vendor/lenis.min.js" defer></script>
-<script src="${r}assets/js/main.js?v=3" defer></script>
+<script src="${r}assets/js/main.js?v=5" defer></script>
 </body>
 </html>`;
   writeFileSync(new URL(fichier, import.meta.url), html);
@@ -757,8 +808,8 @@ const hero = () => `<section class="hero plein" aria-label="Présentation">
 /* ------------------------------------------------------------------ */
 page({
   fichier: "index.html",
-  titre: "L'Arbre à Pain, pâtisserie fine et trompe-l'œil à Mimet",
-  description: "Pâtisserie premium à Mimet : trompe-l'œil plus vrais que nature, pièces fines pour vos événements, boulangerie et pâtisserie traditionnelle. 28 ans d'expérience.",
+  titre: "L'Arbre à Pain, pâtisserie fine et trompe-l'œil à Aix-en-Provence",
+  description: "Pâtisserie premium à Aix-en-Provence : trompe-l'œil plus vrais que nature, pièces fines pour vos événements, boulangerie et pâtisserie traditionnelle. 28 ans d'expérience.",
   corps: `
 <section class="affiche affiche--accueil plein">
   <div class="affiche__cadre"><img data-zoom src="assets/media/hero-accueil.jpg" alt="La boutique L'Arbre à Pain : vitrine de viennoiseries, pâtisseries et trompe-l'œil"></div>
@@ -911,8 +962,8 @@ ${appel("Une envie, une date, une idée folle ?", "Racontez-nous votre projet. N
 /* ------------------------------------------------------------------ */
 page({
   fichier: "trompe-l-oeil.html", courant: "trompe-l-oeil.html",
-  titre: "Pâtisserie trompe-l'œil à Mimet | L'Arbre à Pain",
-  description: "Fruits et créations en trompe-l'œil façonnés à la main à Mimet. Poire, noix, pêche, abricot, fraise : des pâtisseries plus vraies que nature, à l'unité ou sur commande.",
+  titre: "Pâtisserie trompe-l'œil à Aix-en-Provence | L'Arbre à Pain",
+  description: "Fruits et créations en trompe-l'œil façonnés à la main, à Aix-en-Provence. Poire, noix, pêche, abricot, fraise : plus vrais que nature, à l'unité ou sur commande.",
   corps: `
 ${hero()}
 <section class="bloc plein fond-terre feuillet"><div class="wrap duo duo--inverse">
@@ -958,7 +1009,7 @@ ${appel("Envie d'un coffret ou d'une pièce unique ?", "Les trompe-l'œil se com
 page({
   fichier: "evenements.html", courant: "evenements.html",
   titre: "Pâtisserie fine pour événements, mariages et réceptions | L'Arbre à Pain",
-  description: "Entremets, pièces montées et buffets sucrés sur mesure pour mariages, anniversaires et événements d'entreprise autour de Mimet. Devis sur demande.",
+  description: "Entremets, pièces montées et buffets sucrés sur mesure pour mariages, anniversaires et événements d'entreprise à Aix-en-Provence et alentour. Devis sur demande.",
   corps: `
 ${entree({ titre: "Pâtisserie fine pour vos événements", chapo: "Un mariage, un anniversaire, une soirée d'entreprise : nous dessinons le dessert qui restera dans les conversations.", image: ["evenements", "Pièce montée ivoire décorée de fleurs en sucre, sur une table de réception", "sombre"] })}
 ${mur({ id: "realisations", titre: "Nos réalisations", dossier: "assets/media/realisations",
@@ -995,8 +1046,8 @@ ${appel("Parlons de votre réception", "Plus vous nous contactez tôt, plus nous
 /* ------------------------------------------------------------------ */
 page({
   fichier: "boutique.html", courant: "boutique.html",
-  titre: "Boulangerie pâtisserie artisanale à Mimet, sucré et salé | L'Arbre à Pain",
-  description: "Pains, viennoiseries, pâtisseries traditionnelles et salé du midi : la boulangerie artisanale L'Arbre à Pain à Mimet, tout est fait maison.",
+  titre: "Boulangerie pâtisserie artisanale à Aix-en-Provence | L'Arbre à Pain",
+  description: "Pains, viennoiseries, pâtisseries traditionnelles et salé du midi : la boulangerie artisanale L'Arbre à Pain à Aix-en-Provence, tout est fait maison.",
   corps: `
 ${entree({ titre: "La tradition, le salé et le sucré", chapo: "Avant d'être une maison de trompe-l'œil, nous sommes une boulangerie pâtisserie. Le pain du matin, l'éclair de quatre heures et le déjeuner sur le pouce comptent autant que le reste.", image: ["boutique", "Baguettes de tradition sorties du four", "sombre"] })}
 <section class="bloc" aria-labelledby="t-tradition"><div class="wrap fournil">
@@ -1032,10 +1083,14 @@ ${appel("Une commande pour le week-end ?", "Gâteau d'anniversaire, plateau de m
 /* ------------------------------------------------------------------ */
 /* L'équipe (textes repris de la page équipe validée par le client)    */
 /* ------------------------------------------------------------------ */
+// Photo de groupe de l'équipe : nom du fichier dans assets/media/ (ex. "equipe.jpg").
+// Tant qu'il est vide, la page affiche un emplacement « Photo de l'équipe à venir ».
+const PHOTO_EQUIPE = "";
+
 page({
   fichier: "equipe.html", courant: "equipe.html",
   titre: "L'équipe de L'Arbre à Pain et son formateur Béchir Hamed | L'Arbre à Pain",
-  description: "Au fournil, au laboratoire et en boutique : découvrez l'équipe de L'Arbre à Pain, à Mimet et Aix-en-Provence, et Béchir Hamed, le pâtissier qui l'a formée.",
+  description: "Au fournil, au laboratoire et en boutique : découvrez l'équipe de L'Arbre à Pain, à Aix-en-Provence et Mimet, et Béchir Hamed, le pâtissier qui l'a formée.",
   corps: `
 <section class="affiche plein">
   <div class="affiche__cadre"><img data-zoom src="assets/media/hero-equipe.jpg" alt="Saint-honoré présenté au laboratoire par un pâtissier"></div>
@@ -1052,7 +1107,7 @@ page({
   <div class="wrap metiers">
     <div class="metiers__texte">
       <h2 class="titre titre--l" data-monte>Une équipe, trois métiers</h2>
-      <p class="chapo">Derrière chaque vitrine, il y a des mains. Celles qui pétrissent et façonnent le pain au fournil, celles qui montent, pochent et glacent les pâtisseries au laboratoire, et celles qui vous accueillent en boutique, à Mimet comme à Aix-en-Provence.</p>
+      <p class="chapo">Derrière chaque vitrine, il y a des mains. Celles qui pétrissent et façonnent le pain au fournil, celles qui montent, pochent et glacent les pâtisseries au laboratoire, et celles qui vous accueillent en boutique, à Aix-en-Provence comme à Mimet.</p>
       <p>Tout ce que vous voyez en vitrine est fait par cette équipe, sur place, chaque jour.</p>
     </div>
     <ul class="metiers__liste">
@@ -1060,6 +1115,30 @@ page({
       <li class="metier metier--photo" style="--teinte:43,20,12" data-derive="10"><img src="assets/media/metier-laboratoire.jpg" alt="Un pâtissier glace un entremets au chocolat" loading="lazy" style="object-position:50% 78%"><h3 class="titre titre--l">Le laboratoire</h3><p>Monter, pocher, glacer. Les pâtisseries et les trompe-l'œil y prennent forme.</p></li>
       <li class="metier metier--photo" style="--teinte:122,42,20" data-derive="-6"><img src="assets/media/metier-boutique.jpg" alt="Une vendeuse tend un sac L'Arbre à Pain par-dessus le comptoir" loading="lazy" style="object-position:50% 28%"><h3 class="titre titre--l">La boutique</h3><p>Accueillir, conseiller, emballer. Le dernier geste avant votre table.</p></li>
     </ul>
+  </div>
+</section>
+
+<section class="bloc plein fond-mie" id="rachid" aria-labelledby="t-rachid">
+  <div class="wrap duo fondateur">
+    <figure class="ph ph--portrait fondateur__photo"><img data-zoom src="assets/media/rachid.jpg" alt="Rachid, artisan boulanger de L'Arbre à Pain, bras croisés devant la vitrine de la boutique" loading="lazy"></figure>
+    <div class="pile-texte">
+      <h2 class="titre titre--l" id="t-rachid" data-monte>Rachid, notre artiste boulanger</h2>
+      <p class="chapo">À 15 ans, il débute en apprentissage, avec une passion dévorante pour les métiers de bouche. Entre 15 et 20 ans, il décroche le CAP Pâtissier, le CAP Boulanger et le Brevet Professionnel de Boulanger.</p>
+      <p>À 23 ans, il part pour le Canada : deux années riches d'expériences et de découvertes, qui changent sa vision du métier.</p>
+      <p>De retour en France, il reprend une boulangerie au bord de la faillite et en fait un véritable tremplin, jusqu'à l'ouverture d'une seconde boutique. Il s'entoure alors de boulangers et de pâtissiers expérimentés, avec une même mission : offrir le meilleur du savoir-faire artisanal, avec passion et exigence.</p>
+    </div>
+  </div>
+</section>
+
+<section class="bloc" id="portraits" aria-labelledby="t-portraits">
+  <div class="wrap">
+    <div class="portraits__tete">
+      <h2 class="titre titre--l" id="t-portraits" data-monte>Celles et ceux qui l'entourent</h2>
+      <p class="chapo">Boulangers, pâtissiers, vendeuses et vendeurs : ils font la maison avec Rachid, chaque jour, à Aix-en-Provence comme à Mimet.</p>
+    </div>
+    ${PHOTO_EQUIPE
+      ? `<figure class="ph groupe"><img data-zoom src="assets/media/${PHOTO_EQUIPE}" alt="L'équipe de L'Arbre à Pain réunie" loading="lazy"></figure>`
+      : `<div class="groupe groupe--vide" role="img" aria-label="Photo de l'équipe à venir"><span>Photo de l'équipe à venir</span></div>`}
   </div>
 </section>
 
@@ -1088,7 +1167,6 @@ page({
       <h2 class="titre titre--l" data-monte>Ce qu'il a transmis à l'équipe</h2>
       <p class="chapo">Au laboratoire de L'Arbre à Pain, ce sont nos pâtissiers qui pétrissent, tempèrent, pochent et glacent chaque jour. Ces gestes, ils les ont appris auprès de Béchir Hamed, avec une idée fixe : une pâtisserie doit donner envie avant même d'être goûtée, et tenir sa promesse à la première bouchée.</p>
       <p>C'est cette exigence qui guide aujourd'hui les trompe-l'œil de la maison, réalisés par notre équipe : des fruits plus vrais que nature, travaillés comme des sculptures, mais pensés d'abord pour le goût.</p>
-      ${fruit("poire-verte", { cls: "transmis__fruit", deco: true })}
     </div>
   </div>
 </section>
@@ -1126,7 +1204,7 @@ const INGR = [
 page({
   fichier: "ingredients.html", courant: "ingredients.html",
   titre: "Nos ingrédients et matières premières | L'Arbre à Pain",
-  description: "Beurre, farine, fruits de saison, chocolat et fruits secs : les matières premières que nous sélectionnons pour nos pâtisseries et nos pains à Mimet.",
+  description: "Beurre, farine, fruits de saison, chocolat et fruits secs : les matières premières que nous sélectionnons pour nos pâtisseries et nos pains à Aix-en-Provence.",
   corps: `
 ${entree({ titre: "Les ingrédients", chapo: "Une création ne vaut que ce que l'on met dedans. Voici ce qui entre dans notre laboratoire.", image: ["ingredients", "Farine, beurre, chocolat, gousse de vanille et abricot sur un plan de travail clair", "clair"] })}
 ${INGR.map(([n, t, p], i) => `<section class="bloc"${i % 2 ? ' style="padding-top:0"' : ' style="padding-top:clamp(40px,6vw,90px)"'}><div class="wrap duo ${i % 2 ? "duo--inverse" : ""}">
@@ -1139,33 +1217,84 @@ ${appel("Une question sur une composition ?", "Allergènes, parfums, adaptations
 /* ------------------------------------------------------------------ */
 /* Nos produits : galerie photo (les bûches de Noël pour commencer)     */
 /* ------------------------------------------------------------------ */
-const GALERIE_BUCHES = [
-  ["buche-troncs", "Deux bûches en forme de tronc d'arbre, l'une brune et l'autre noire, devant des sapins enneigés", "une"],
-  ["buche-chocolat-lait", "Bûche glacée au chocolat au lait, décor de fêtes doré, sur un traîneau blanc"],
-  ["buche-jaune", "Bûche jaune au décor de flocon, coulis rouge et pointes de crème, sur un traîneau blanc"],
-  ["buche-chocolat-facettes", "Bûche au chocolat à facettes, coulures dorées et pointes de crème pralinée"],
-  ["buche-marron", "Bûche caramel aux éclats de noisette, vermicelles de marron et coquille en chocolat"],
-  ["buche-coco", "Bûche blanche à la noix de coco, décor de flocon jaune et meringues"],
-  ["buche-rocher", "Bûche chocolat façon rocher aux éclats de noisette, pointes de crème caramel"],
+// Galerie « Nos produits » : une fiche par création, lue dans produits-fiches.json.
+// Pour nommer une création : remplir "nom" (et "desc", facultatif) dans ce fichier, puis node build.mjs.
+// "retire": true masque une fiche. La première photo en paysage sert de vignette ; toutes s'ouvrent en grand.
+const FICHES = JSON.parse(readFileSync(new URL("produits-fiches.json", import.meta.url), "utf8")).filter((f) => !f.retire);
+const RAYONS = [
+  { id: "trompe", ancre: "trompe-l-oeil", nom: "Trompe-l'œil", un: "Trompe-l'œil", titre: "Les trompe-l'œil",
+    chapo: "Des fruits qui n'en sont pas : une coque fine, une mousse légère et un cœur fondant, façonnés à la main." },
+  { id: "patisserie", ancre: "patisseries", nom: "Pâtisseries", un: "Pâtisserie", titre: "Les pâtisseries",
+    chapo: "Entremets et pièces individuelles, montés et glacés chaque jour au laboratoire.", },
+  { id: "buche", ancre: "buches", nom: "Bûches de Noël", un: "Bûche de Noël", titre: "Les bûches de Noël",
+    chapo: BUCHES.chapo, limite: true },
 ];
+for (const f of FICHES) {
+  if (!RAYONS.some((r) => r.id === f.cat)) throw new Error(`produits-fiches.json : catégorie inconnue pour ${f.id} : ${f.cat}`);
+  for (const ph of f.photos) if (!existsSync(new URL(`assets/media/fiches/${ph.f}.webp`, import.meta.url))) throw new Error(`produits-fiches.json : photo introuvable pour ${f.id} : ${ph.f}`);
+}
+const galerieProduits = () => {
+  let n = 0;
+  return RAYONS.flatMap((r) => FICHES.filter((f) => f.cat === r.id).map((f) => {
+    const nom = (f.nom || "").trim(), desc = (f.desc || "").trim();
+    const photos = [...f.photos].sort((x, y) => (y.w >= y.h) - (x.w >= x.h)); // paysage d'abord, ordre conservé sinon
+    const titre = nom || `${r.un}, L'Arbre à Pain`;
+    const tuiles = photos.map((ph, j) => `<figure class="tuile fiche__photo${j ? " fiche__photo--plus" : ""}" data-i="${n++}" data-titre="${titre}" data-grand="assets/media/fiches/${ph.f}.webp"><img src="assets/media/fiches/${ph.f}-s.webp" alt="${nom ? `${nom}, ${r.un.toLowerCase()} de L'Arbre à Pain` : `${r.un} de L'Arbre à Pain`}${photos.length > 1 ? `, photo ${j + 1}` : ""}" width="${ph.w}" height="${ph.h}" loading="lazy" decoding="async">${!j && photos.length > 1 ? `<span class="fiche__nb" aria-hidden="true">${photos.length} photos</span>` : ""}</figure>`).join("");
+    return `<li class="fiche" data-fiche="${f.id}" data-rayon="${r.ancre}">${tuiles}${nom ? `<div class="fiche__texte"><h3 class="titre titre--s">${nom}</h3>${desc ? `<p>${desc}</p>` : ""}</div>` : ""}</li>`;
+  })).join("\n      ");
+};
+// Dans le navigateur : les boutons de catégorie trient la galerie (aussi par l'adresse : produits.html#buches).
+function rayonsClient() {
+  var boutons = [].slice.call(document.querySelectorAll("[data-filtre]"));
+  var fiches = [].slice.call(document.querySelectorAll(".fiche"));
+  var intros = [].slice.call(document.querySelectorAll("[data-intro]"));
+  var choisir = function (id, defile) {
+    if (!boutons.some(function (b) { return b.getAttribute("data-filtre") === id; })) id = "tout";
+    boutons.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-filtre") === id ? "true" : "false"); });
+    fiches.forEach(function (f) { f.hidden = id !== "tout" && f.getAttribute("data-rayon") !== id; });
+    intros.forEach(function (x) { x.hidden = x.getAttribute("data-intro") !== id; });
+    if (defile) document.getElementById("galerie").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (typeof ScrollTrigger !== "undefined") setTimeout(function () { ScrollTrigger.refresh(); }, 60);
+  };
+  boutons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var id = b.getAttribute("data-filtre");
+      history.replaceState(null, "", id === "tout" ? location.pathname + location.search : "#" + id);
+      choisir(id, false);
+    });
+  });
+  var depuisAdresse = function () { var h = location.hash.slice(1); if (h) choisir(h, true); };
+  addEventListener("hashchange", depuisAdresse);
+  choisir(location.hash.slice(1) || "tout", !!location.hash);
+}
 page({
   fichier: "produits.html", courant: "produits.html",
-  titre: "Nos produits : les bûches de Noël | L'Arbre à Pain",
-  description: "La collection de bûches de Noël de L'Arbre à Pain en photos. Bûches de création à réserver à Mimet et Aix-en-Provence.",
+  titre: "Nos produits : trompe-l'œil, pâtisseries et bûches | L'Arbre à Pain",
+  description: "Les créations de L'Arbre à Pain en photos : trompe-l'œil, pâtisseries et bûches de Noël, à retrouver et à commander à Aix-en-Provence et Mimet.",
   corps: `
 ${entree({ titre: "Nos produits", chapo: "Les créations de la maison, photographiées telles qu'elles sortent du laboratoire.", image: ["produits", "Vitrine de trompe-l'œil et de pâtisseries individuelles de L'Arbre à Pain", "sombre"] })}
-<section class="bloc" id="buches" aria-labelledby="t-galerie">
+<section class="bloc rayon" id="galerie" aria-label="Galerie des créations">
   <div class="wrap">
-    <div class="produits__tete">
-      <div><p class="vitrine__sur">${BUCHES.sur}</p><h2 class="titre titre--l" id="t-galerie" data-monte>Les bûches de Noël</h2></div>
-      <div class="produits__intro"><p class="chapo">${BUCHES.chapo}</p><a class="btn" href="${BUCHES.cta[1]}">${BUCHES.cta[0]}</a></div>
+    <div class="rayons" role="group" aria-label="Trier par catégorie">
+      <button class="rayons__lien" type="button" data-filtre="tout" aria-pressed="true">Tout<span>${FICHES.length}</span></button>
+      ${RAYONS.filter((r) => FICHES.some((f) => f.cat === r.id)).map((r) => `<button class="rayons__lien" type="button" data-filtre="${r.ancre}" aria-pressed="false">${r.nom}<span>${FICHES.filter((f) => f.cat === r.id).length}</span></button>`).join("\n      ")}
     </div>
-    <div class="produits" data-mur>
-      ${GALERIE_BUCHES.map(([f, alt, une], i) => `<figure class="tuile produits__photo${une ? " produits__photo--une" : ""}" data-i="${i}" data-titre="Bûche de Noël, collection L'Arbre à Pain"><img src="assets/media/produits/${f}.webp" alt="${alt}" loading="${i < 3 ? "eager" : "lazy"}" decoding="async"></figure>`).join("\n      ")}
+    <div class="rayon__intro" data-intro="tout">
+      <h2 class="titre titre--l">Toutes nos créations</h2>
+      <div class="produits__intro produits__intro--seul"><p class="chapo">Trompe-l'œil, pâtisseries et bûches de Noël : choisissez une catégorie, ou parcourez tout.</p></div>
     </div>
+    ${RAYONS.map((r) => `<div class="rayon__intro" data-intro="${r.ancre}" hidden>
+      <h2 class="titre titre--l">${r.titre}</h2>
+      <div class="produits__intro produits__intro--seul"><p class="chapo"${r.limite ? " data-limite" : ""}>${r.chapo}</p></div>
+    </div>`).join("\n    ")}
+    <ul class="fiches" data-mur>
+      ${galerieProduits()}
+    </ul>
   </div>
 </section>
-${appel("Une bûche vous fait envie ?", "Dites-nous laquelle et pour combien de personnes : nous vous répondons rapidement.")}`,
+${appel("Une création vous fait envie ?", "Dites-nous laquelle et pour combien de personnes : nous vous répondons rapidement.")}
+<script>(function(B){var d=new Date(),e=document.querySelector("[data-limite]");if(e&&new Date(d.getFullYear(),d.getMonth(),d.getDate())>new Date(d.getFullYear(),B.limite[0]-1,B.limite[1]))e.textContent=B.apres.chapo})(${JSON.stringify({ limite: BUCHES.limite, apres: BUCHES.apres })})</script>
+<script>(${rayonsClient.toString()})()</script>`,
 });
 
 /* ------------------------------------------------------------------ */
@@ -1174,7 +1303,7 @@ ${appel("Une bûche vous fait envie ?", "Dites-nous laquelle et pour combien de 
 page({
   fichier: "journal.html", courant: "journal.html",
   titre: "Recettes et conseils de pâtissier | L'Arbre à Pain",
-  description: "Recettes de pâtisserie, gestes de professionnel et astuces de laboratoire par l'équipe de L'Arbre à Pain à Mimet.",
+  description: "Recettes de pâtisserie, gestes de professionnel et astuces de laboratoire par l'équipe de L'Arbre à Pain à Aix-en-Provence.",
   corps: `
 ${entree({ titre: "Recettes et tours de main", chapo: "Ce que l'on apprend en vingt-huit ans de laboratoire, expliqué simplement pour votre cuisine.", image: ["recettes", "Un pâtissier poche une crème vanille dans un fond de tartelette", "sombre"] })}
 <section class="bloc"><div class="wrap"><div class="grille-3">
@@ -1225,11 +1354,42 @@ const billet = (x, h = "h3") => `<a class="billet" href="${x.url}">
 const fil = (...niveaux) => `<nav class="fil" aria-label="Fil d'Ariane">${niveaux.map(([t, h]) => (h ? `<a href="${h}">${t}</a>` : `<span>${t}</span>`)).join('<span aria-hidden="true">›</span>')}</nav>`;
 const ldBlog = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>\n`;
 
+const une = (x, fete = "") => `<a class="une" href="${x.url}">
+    <div class="ph une__img"><img src="${x.img}" alt="${x.alt}"${fete ? "" : ' fetchpriority="high"'} decoding="async"></div>
+    <div class="une__corps">
+      <span class="une__sur">À la une · ${fete || x.cat}</span>
+      ${fete ? `<p class="billet__date">${x.lecture}</p>` : dateBlog(x)}
+      <h2 class="titre titre--m">${x.titre}</h2>
+      <p class="billet__extrait">${x.resume}</p>
+      <div class="billet__pied">${auteur}<span class="btn btn--petit">Lire l'article ${ICONES.fleche}</span></div>
+    </div>
+  </a>`;
+// Dans le navigateur : pendant une fête, son article passe à la une et celui du jour redescend dans la liste.
+function epingleClient() {
+  var d = new Date(), z = function (n) { return (n < 10 ? "0" : "") + n; };
+  var auj = d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate());
+  var actuelle = document.querySelector(".une"), liste = document.querySelector(".billets");
+  if (!actuelle || !liste) return;
+  // Les articles à venir apparaissent le jour de leur sortie.
+  [].forEach.call(liste.querySelectorAll("[data-date]"), function (b) { if (b.getAttribute("data-date") <= auj) b.hidden = false; else b.remove(); });
+  var id = saisonDuJour(), m = id && document.querySelector('template[data-epingle="' + id + '"]');
+  if (!m || m.getAttribute("data-date") > auj) return;
+  var nouvelle = m.content.querySelector(".une");
+  if (nouvelle.getAttribute("href") === actuelle.getAttribute("href")) return;
+  var deja = liste.querySelector('.billet[href="' + nouvelle.getAttribute("href") + '"]');
+  if (deja) deja.remove();
+  liste.insertBefore(document.querySelector("template[data-billet-une]").content.firstElementChild, liste.firstChild);
+  actuelle.replaceWith(nouvelle);
+}
+const scriptEpingle = `${SAISONS.filter((s) => BLOG.includes(EPINGLES[s.id])).map((s) => `<template data-epingle="${s.id}" data-date="${EPINGLES[s.id].date}">${une(EPINGLES[s.id], NOMS_FETES[s.id])}</template>`).join("\n")}
+<template data-billet-une>${billet(PUBLIES[0])}</template>
+<script>(function(){${bornesSaisons.toString()};${saisonDuJour.toString()};(${epingleClient.toString()})()})()</script>`;
+
 page({
   fichier: "blog.html", courant: "blog.html",
   titre: "Le blog : fêtes, traditions et conseils de pâtissier | L'Arbre à Pain",
   description: `Galette des rois, chocolats de Pâques, bûche de Noël : l'histoire des desserts de fête et les conseils de L'Arbre à Pain, pâtisserie à ${SITE.villes}.`,
-  tete: `<link rel="canonical" href="${BASE}/blog.html">\n<meta property="og:image" content="${BASE}/${BLOG[0].img}">\n` + ldBlog({ "@context": "https://schema.org", "@type": "Blog", name: "Le blog de L'Arbre à Pain", url: `${BASE}/blog.html`, inLanguage: "fr-FR", blogPost: BLOG.map((x) => ({ "@type": "BlogPosting", headline: x.titre, url: `${BASE}/${x.url}`, datePublished: x.jour[0] })) }),
+  tete: `<link rel="canonical" href="${BASE}/blog.html">\n<meta property="og:image" content="${BASE}/${PUBLIES[0].img}">\n` + ldBlog({ "@context": "https://schema.org", "@type": "Blog", name: "Le blog de L'Arbre à Pain", url: `${BASE}/blog.html`, inLanguage: "fr-FR", blogPost: PUBLIES.map((x) => ({ "@type": "BlogPosting", headline: x.titre, url: `${BASE}/${x.url}`, datePublished: x.jour[0] })) }),
   corps: `
 <section class="${enteteCls(["blog", "", "sombre"])}">${enteteImg(["blog", "Part d'entremets chocolat et praliné sur une assiette ancienne"])}<div class="wrap">
   ${fil(["Accueil", "index.html"], ["Blog"])}
@@ -1239,31 +1399,23 @@ page({
 </div></section>
 
 <section class="bloc" aria-label="Article à la une" style="padding-bottom:0"><div class="wrap">
-  <a class="une" href="${BLOG[0].url}">
-    <div class="ph une__img"><img src="${BLOG[0].img}" alt="${BLOG[0].alt}" fetchpriority="high" decoding="async"></div>
-    <div class="une__corps">
-      <span class="une__sur">À la une · ${BLOG[0].cat}</span>
-      ${dateBlog(BLOG[0])}
-      <h2 class="titre titre--m">${BLOG[0].titre}</h2>
-      <p class="billet__extrait">${BLOG[0].resume}</p>
-      <div class="billet__pied">${auteur}<span class="btn btn--petit">Lire l'article ${ICONES.fleche}</span></div>
-    </div>
-  </a>
+  ${une(PUBLIES[0])}
 </div></section>
 
 <section class="bloc" aria-labelledby="t-articles"><div class="wrap">
   <h2 class="titre titre--l" id="t-articles" data-monte style="margin-bottom:clamp(30px,5vw,60px)">Tous nos articles</h2>
   <div class="billets">
-    ${BLOG.slice(1).map((x) => billet(x)).join("\n    ")}
+    ${[...A_VENIR.map((x) => billet(x).replace('<a class="billet"', `<a class="billet" hidden data-date="${x.date}"`)), ...PUBLIES.slice(1).map((x) => billet(x))].join("\n    ")}
   </div>
 </div></section>
+${scriptEpingle}
 ${appel("Vous préférez goûter l'original ?", "Les créations de la maison vous attendent en boutique et sur commande.")}`,
 });
 
 for (const x of BLOG) {
-  const liens = BLOG.filter((y) => y !== x);
-  const i = BLOG.indexOf(x);
-  const proches = [0, 1, 2].map((k) => BLOG[(i + 1 + k) % BLOG.length]);
+  const autres = PUBLIES.filter((y) => y !== x);
+  const i = Math.max(0, autres.findIndex((y) => y.date < x.date));
+  const proches = autres.slice(i).concat(autres.slice(0, i)).slice(0, 3);
   const contenu = x.parties.map((s, k) => `
       <h2 id="${ancre(s.h)}">${s.h}</h2>
       ${s.p.map((t) => `<p>${t}</p>`).join("\n      ")}${k === x.apres ? `
@@ -1274,7 +1426,7 @@ for (const x of BLOG) {
   page({
     fichier: x.url, courant: "blog.html", ogType: "article",
     titre: `${x.titre} | L'Arbre à Pain`, description: x.resume,
-    tete: `<link rel="canonical" href="${BASE}/${x.url}">\n<meta property="og:image" content="${BASE}/${x.img}">\n<meta name="twitter:card" content="summary_large_image">\n<meta property="article:published_time" content="${x.jour[0]}">\n<meta property="article:modified_time" content="${x.jour[0]}">\n` + ldBlog({ "@context": "https://schema.org", "@graph": [
+    tete: `${x.date > AUJ ? `<meta name="robots" content="noindex">\n` : ""}<link rel="canonical" href="${BASE}/${x.url}">\n<meta property="og:image" content="${BASE}/${x.img}">\n<meta name="twitter:card" content="summary_large_image">\n<meta property="article:published_time" content="${x.jour[0]}">\n<meta property="article:modified_time" content="${x.jour[0]}">\n` + ldBlog({ "@context": "https://schema.org", "@graph": [
       { "@type": "BlogPosting", headline: x.titre, description: x.resume, image: `${BASE}/${x.img}`, datePublished: x.jour[0], dateModified: x.jour[0], author: { "@type": "Organization", name: SITE.nom, url: `${BASE}/equipe.html` }, publisher: { "@type": "Organization", name: SITE.nom, logo: { "@type": "ImageObject", url: `${BASE}/assets/img/logo.png` } }, mainEntityOfPage: `${BASE}/${x.url}`, inLanguage: "fr-FR" },
       { "@type": "BreadcrumbList", itemListElement: [["Accueil", `${BASE}/`], ["Blog", `${BASE}/blog.html`], [x.titre, `${BASE}/${x.url}`]].map(([name, item], n) => ({ "@type": "ListItem", position: n + 1, name, item })) },
     ] }),
@@ -1321,12 +1473,12 @@ for (const x of BLOG) {
   </article>
 </div></section>
 
-<section class="bloc fond-mie plein" aria-labelledby="t-liens"><div class="wrap">
+${proches.length ? `<section class="bloc fond-mie plein" aria-labelledby="t-liens"><div class="wrap">
   <div class="liens__tete"><h2 class="titre titre--l" id="t-liens" data-monte>Nos articles en lien</h2><a class="lien" href="blog.html">Tous les articles</a></div>
   <div class="billets">
     ${proches.map((y) => billet(y)).join("\n    ")}
   </div>
-</div></section>
+</div></section>` : ""}
 ${appel(x.appel[0], x.appel[1])}
 <script>
 (function () {
@@ -1357,33 +1509,56 @@ ${appel(x.appel[0], x.appel[1])}
 /* ------------------------------------------------------------------ */
 page({
   fichier: "contact.html",
-  titre: "Contact et devis | L'Arbre à Pain, Mimet",
-  description: "Demandez un devis pour vos trompe-l'œil, pièces d'événement ou commandes spéciales. L'Arbre à Pain, boulangerie pâtisserie à Mimet.",
+  titre: "Contact, adresses et devis | L'Arbre à Pain, Aix-en-Provence",
+  description: "Nos deux boutiques, au 29 rue Espariat à Aix-en-Provence et à Mimet, avec l'itinéraire. Demandez un devis pour vos trompe-l'œil, pièces d'événement ou commandes spéciales.",
   corps: `
-${entree({ titre: "Demander un devis", chapo: "Dites-nous ce que vous imaginez. Nous vous répondons avec une proposition claire.", image: ["devis", "Poire en trompe-l'œil dans sa boîte, prête à être emportée", "sombre"] })}
+${entree({ titre: "Nous contacter", chapo: "Une commande, un devis, une question ? Écrivez-nous ou passez nous voir en boutique.", image: ["devis", "Poire en trompe-l'œil dans sa boîte, prête à être emportée", "sombre"] })}
 <section class="bloc"><div class="wrap duo" style="align-items:start">
   <div class="pile-texte">
-    <h2 class="titre titre--m">Nous trouver</h2>
-    <p class="chapo">${SITE.adresse || `${SITE.ville}, ${SITE.region}`}</p>
+    <h2 class="titre titre--m">Commander ou demander un devis</h2>
+    <p class="chapo">Un gâteau, une bûche, des trompe-l'œil ou une réception : dites-nous ce qu'il vous faut, nous vous répondons rapidement.</p>
     ${SITE.horaires ? `<p>${SITE.horaires}</p>` : ""}
     ${SITE.telephone ? `<a class="btn" href="tel:${SITE.telephone.replace(/\s/g, "")}">Appeler le ${SITE.telephone}</a>` : ""}
     <a class="btn btn--trait" href="${SITE.instagram}" target="_blank" rel="noopener">Nous écrire sur Instagram</a>
     <p class="note">Pour les événements, comptez idéalement trois semaines de délai.</p>
   </div>
-  <form class="formulaire" action="https://app.acco-lab.fr/api/forms/cmw5f93rc0009pgh73x5l4kll" method="POST">
-    <input type="hidden" name="formulaire" value="Demande de devis">
+  <form class="formulaire" id="commande" action="https://app.acco-lab.fr/api/forms/cmw5f93rc0009pgh73x5l4kll" method="POST">
+    <input type="hidden" name="formulaire" value="Commande ou devis">
     <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
     <div class="champ"><label for="nom">Votre nom</label><input id="nom" name="Nom" autocomplete="name" required></div>
     <div class="champ"><label for="tel">Téléphone</label><input id="tel" name="Téléphone" type="tel" autocomplete="tel" required></div>
     <div class="champ"><label for="mail">E-mail</label><input id="mail" name="E-mail" type="email" autocomplete="email"></div>
-    <div class="champ"><label for="projet">Votre projet</label><select id="projet" name="Projet"><option>Trompe-l'œil</option><option>Événement ou réception</option><option>Gâteau sur commande</option><option>Formation</option><option>Autre demande</option></select></div>
+    <div class="champ"><label for="demande">Votre demande</label><select id="demande" name="Demande"><option data-cle="gateau">Gâteau sur commande</option><option data-cle="buche">Bûche de Noël</option><option data-cle="trompe">Trompe-l'œil</option><option data-cle="evenement">Événement ou réception</option><option data-cle="formation">Formation</option><option data-cle="autre">Autre demande</option></select></div>
     <div class="champ"><label for="date">Date souhaitée</label><input id="date" name="Date" type="date"></div>
     <div class="champ"><label for="nb">Nombre de personnes</label><input id="nb" name="Personnes" type="number" min="1" inputmode="numeric"></div>
     <div class="champ champ--large"><label for="msg">Dites-nous en plus</label><textarea id="msg" name="Message" rows="5"></textarea></div>
     <div class="champ--large"><button class="btn" type="submit">Envoyer ma demande</button></div>
     <p class="formulaire__retour" role="status"></p>
   </form>
-</div></section>`,
+</div></section>
+<script>(function(){var c=new URLSearchParams(location.search).get("demande"),o=c&&document.querySelector('#demande option[data-cle="'+c.replace(/[^a-z]/g,"")+'"]');if(o)o.selected=true})();</script>
+
+<section class="bloc plein fond-mie" id="adresses" aria-labelledby="t-adresses">
+  <div class="wrap">
+    <div class="lieux__tete">
+      <h2 class="titre titre--l" id="t-adresses" data-monte>Nos deux adresses</h2>
+      <p class="chapo">Retrouvez nos créations en boutique, à Aix-en-Provence et à Mimet.</p>
+    </div>
+    <div class="lieux">
+      ${ADRESSES.map((a) => `<article class="lieu">
+        <div class="lieu__haut">
+          <figure class="lieu__photo"><img src="assets/media/${a.image}" alt="${a.alt}" loading="lazy"></figure>
+          <div class="lieu__texte">
+            <h3 class="titre titre--m"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21.5s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10.5" r="2.3"/></svg>${a.ville}</h3>
+            <address>${a.rue}<br>${a.cp}</address>
+            <p>${a.texte}</p>
+          </div>
+        </div>
+        <iframe class="lieu__carte" src="${a.integre}" title="Carte : L'Arbre à Pain, ${a.adresse}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      </article>`).join("\n      ")}
+    </div>
+  </div>
+</section>`,
 });
 
 page({
@@ -1393,7 +1568,7 @@ page({
   corps: `
 <section class="entree plein fond-mie"><div class="wrap"><h1 class="titre titre--l">Mentions légales</h1></div></section>
 <section class="bloc" style="padding-top:clamp(40px,6vw,80px)"><div class="wrap--etroit prose">
-  <p><strong>Éditeur du site.</strong> ${SITE.nom}, ${SITE.adresse || SITE.ville + ", " + SITE.region}. Raison sociale, SIRET et directeur de la publication : à compléter.</p>
+  <p><strong>Éditeur du site.</strong> ${SITE.nom}, ${SITE.ville}, ${SITE.region}. Raison sociale, SIRET et directeur de la publication : à compléter.</p>
   <p><strong>Conception et réalisation.</strong> Acco-lab, acco-lab.fr.</p>
   <p><strong>Hébergement.</strong> À compléter.</p>
   <p><strong>Crédits photographiques.</strong> Photographies d'illustration issues d'Unsplash, à remplacer par les photographies de la maison.</p>
@@ -1403,3 +1578,9 @@ page({
 
 mkdirSync(new URL("assets/img/", import.meta.url), { recursive: true });
 console.log("Site généré.");
+
+// Ménage : les pages d'articles qui ne doivent pas (ou plus) être en ligne sont supprimées.
+{
+  const attendues = new Set(BLOG.map((x) => x.url));
+  for (const f of readdirSync(new URL(".", import.meta.url))) if (/^blog-.+\.html$/.test(f) && !attendues.has(f)) unlinkSync(new URL(f, import.meta.url));
+}
