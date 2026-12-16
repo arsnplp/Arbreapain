@@ -318,7 +318,10 @@
 
   /* ---------- Cartes empilées ---------- */
   const cartes = $$(".carte");
-  if (large()) cartes.forEach((c, i) => {
+  // Sur téléphone, une carte plus haute que l'écran ne se fige qu'une fois son bas visible (--h = sa hauteur), pour que son bouton reste atteignable.
+  const hautCartes = () => cartes.forEach((c) => c.style.setProperty("--h", c.offsetHeight + "px"));
+  if (cartes.length) { hautCartes(); addEventListener("resize", hautCartes); addEventListener("load", hautCartes); }
+  cartes.forEach((c, i) => {
     if (i === cartes.length - 1) return;
     gsap.to(c, { scale: 0.93, ease: "none", scrollTrigger: { trigger: cartes[i + 1], start: "top bottom", end: "top 120px", scrub: true } });
   });

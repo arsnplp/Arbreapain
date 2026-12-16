@@ -745,7 +745,7 @@ function page({ fichier, titre, description, corps, racine = "", courant = "", o
 <meta property="og:url" content="${tete.match(/rel="canonical" href="([^"]+)"/)?.[1] || adresseUrl}">
 ${tete.includes('property="og:image"') ? "" : `<meta property="og:image" content="${SITE.domaine}/assets/media/hero-accueil.jpg">\n<meta name="twitter:card" content="summary_large_image">\n`}<link rel="icon" href="${r}assets/img/logo.png" type="image/png">
 <link rel="preload" href="${r}assets/fonts/instrument-serif-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
-${corps.includes("images.unsplash.com") ? `<link rel="preconnect" href="https://images.unsplash.com">\n` : ""}<link rel="stylesheet" href="${r}assets/css/style.css?v=35">
+${corps.includes("images.unsplash.com") ? `<link rel="preconnect" href="https://images.unsplash.com">\n` : ""}<link rel="stylesheet" href="${r}assets/css/style.css?v=39">
 <script>document.documentElement.className="js"</script>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 ${tete.includes('rel="canonical"') ? "" : `<link rel="canonical" href="${adresseUrl}">\n`}${tete}</head>
@@ -783,7 +783,7 @@ ${corps}
 <script src="${r}assets/vendor/gsap.min.js" defer></script>
 <script src="${r}assets/vendor/ScrollTrigger.min.js" defer></script>
 <script src="${r}assets/vendor/lenis.min.js" defer></script>
-<script src="${r}assets/js/main.js?v=7" defer></script>
+<script src="${r}assets/js/main.js?v=8" defer></script>
 </body>
 </html>`;
   writeFileSync(new URL(fichier, import.meta.url), soigneImages(html));
@@ -995,6 +995,7 @@ ${sectionBuches()}
       <a class="btn btn--clair" href="trompe-l-oeil.html">Découvrir le trompe-l'œil</a>
     </article>
   </div></div>
+  <p class="collection__commande"><a class="btn" href="contact.html?demande=trompe#commande">Commander un trompe-l'œil</a></p>
 </section>
 
 <section class="bloc" aria-labelledby="t-savoir">
@@ -1820,6 +1821,9 @@ ${PLAN.filter((p) => !p.cache).map((p) => `  <url><loc>${p.url}</loc>${p.maj ? `
 </urlset>
 `);
 writeFileSync(new URL("robots.txt", import.meta.url), `User-agent: *\nAllow: /\n\nSitemap: ${SITE.domaine}/sitemap.xml\n`);
+// Liste des articles pour l'espace client ACCO (app.acco-lab.fr la lit pour afficher les articles parus).
+// Les articles à venir y figurent avec leur date : l'app ne montre que ceux dont la date est passée.
+writeFileSync(new URL("blog.json", import.meta.url), JSON.stringify({ articles: BLOG.map((x) => { if (!x.url || !existsSync(new URL(x.url, import.meta.url))) throw new Error(`blog.json : page introuvable pour « ${x.slug} »`); return { titre: x.titre, url: `${SITE.domaine}/${x.url}`, date: x.date }; }) }, null, 1) + "\n");
 console.log("Site généré.");
 
 // Ménage : les pages d'articles qui ne doivent pas (ou plus) être en ligne sont supprimées.

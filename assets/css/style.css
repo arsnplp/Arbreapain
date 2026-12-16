@@ -189,7 +189,7 @@ a:hover .ph img,.ph:hover img{transform:scale(1.05)}
 .carte--terre{background:var(--terre);color:var(--farine)}
 .carte--pistache{background:var(--pistache)}
 .carte--mie{background:var(--mie)}
-@media (max-width:820px){.carte{grid-template-columns:1fr;position:relative;top:auto}.carte .ph{order:-1;aspect-ratio:16/11}}
+@media (max-width:820px){.carte{grid-template-columns:1fr;min-height:0;top:min(calc(88px + var(--i)*12px),calc(100svh - var(--h,0px) - 14px))}.carte .ph{order:-1;aspect-ratio:16/10;min-height:0}}
 
 /* ---------- 28 ans ---------- */
 .ans{position:relative;overflow:hidden}
@@ -781,3 +781,10 @@ body::after{content:"";position:fixed;inset:0;z-index:80;pointer-events:none;opa
 .visionneuse.est-portrait img,.visionneuse.est-paysage img{max-width:none;max-height:none;object-fit:cover;display:block;margin-inline:auto}
 .visionneuse.est-portrait img{aspect-ratio:4/5;width:min(100vw - 2*clamp(16px,4vw,60px),(100svh - 230px)*.8)}
 .visionneuse.est-paysage img{aspect-ratio:3/2;width:min(100vw - 2*clamp(16px,4vw,60px),(100svh - 230px)*1.5)}
+
+/* Accueil, collection : sur téléphone, un bouton pour commander sous le défilé */
+.collection__commande{display:none}
+@media (max-width:820px){.collection__piste{padding-bottom:26px}.collection__commande{display:block;position:relative;z-index:1;padding:0 var(--gouttiere) clamp(44px,10vw,64px)}.collection__commande .btn{display:flex;justify-content:center;width:100%;--onde:var(--farine)}}
+
+/* Collection : sur fond jaune, la vague de survol du bouton clair ne doit pas être jaune (au toucher, le survol reste affiché) */
+.collection .btn--clair{--onde:#fff}

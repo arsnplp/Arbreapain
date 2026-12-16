@@ -1,0 +1,24 @@
+{
+ "articles": [
+  {
+   "titre": "Galette des rois : d'où vient la fève et comment bien la servir",
+   "url": "https://appatisserie.fr/blog-galette-des-rois-feve-et-conseils.html",
+   "date": "2027-01-01"
+  },
+  {
+   "titre": "Réveillon du 31 : composer un buffet de pièces cocktail",
+   "url": "https://appatisserie.fr/blog-reveillon-buffet-pieces-cocktail.html",
+   "date": "2026-12-26"
+  },
+  {
+   "titre": "La baguette de tradition : la choisir, la garder, la réchauffer",
+   "url": "https://appatisserie.fr/blog-baguette-de-tradition-choisir-conserver-rechauffer.html",
+   "date": "2026-12-15"
+  },
+  {
+   "titre": "Bûche de Noël : son histoire et comment bien la choisir",
+   "url": "https://appatisserie.fr/blog-buche-de-noel-histoire-et-choix.html",
+   "date": "2026-12-01"
+  }
+ ]
+}
