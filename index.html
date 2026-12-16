@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/img/logo.png" type="image/png">
 <link rel="preload" href="assets/fonts/instrument-serif-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://images.unsplash.com">
-<link rel="stylesheet" href="assets/css/style.css?v=32">
+<link rel="stylesheet" href="assets/css/style.css?v=33">
 <script>document.documentElement.className="js"</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Bakery","@id":"https://appatisserie.fr/#boutique-aix-en-provence","name":"L'Arbre à Pain","description":"Pâtisserie fine, trompe-l'œil et boulangerie artisanale à Aix-en-Provence.","url":"https://appatisserie.fr/","image":"https://appatisserie.fr/assets/media/boutique-aix.jpg","logo":"https://appatisserie.fr/assets/img/logo.png","address":{"@type":"PostalAddress","streetAddress":"29 rue Espariat","postalCode":"13100","addressLocality":"Aix-en-Provence","addressRegion":"Bouches-du-Rhône","addressCountry":"FR"},"hasMap":"https://www.google.com/maps/search/?api=1&query=29%20rue%20Espariat%2C%2013100%20Aix-en-Provence","servesCuisine":"Pâtisserie, boulangerie","areaServed":[{"@type":"City","name":"Aix-en-Provence"},{"@type":"City","name":"Bouc-Bel-Air"},{"@type":"City","name":"Meyreuil"},{"@type":"City","name":"Venelles"},{"@type":"City","name":"Éguilles"}],"sameAs":["https://www.instagram.com/boulangerie_l_arbre_a_pain/"]},{"@type":"Bakery","@id":"https://appatisserie.fr/#boutique-mimet","name":"L'Arbre à Pain, Mimet","description":"Pâtisserie fine, trompe-l'œil et boulangerie artisanale à Mimet.","url":"https://appatisserie.fr/patisserie-mimet.html","image":"https://appatisserie.fr/assets/media/boutique-mimet.jpg","logo":"https://appatisserie.fr/assets/img/logo.png","address":{"@type":"PostalAddress","streetAddress":"Parking Intermarché","postalCode":"13105","addressLocality":"Mimet","addressRegion":"Bouches-du-Rhône","addressCountry":"FR"},"hasMap":"https://www.google.com/maps/search/?api=1&query=L'Arbre%20%C3%A0%20Pain%20Parking%20Intermarch%C3%A9%20Mimet","servesCuisine":"Pâtisserie, boulangerie","areaServed":[{"@type":"City","name":"Mimet"},{"@type":"City","name":"Gardanne"},{"@type":"City","name":"Simiane-Collongue"},{"@type":"City","name":"Gréasque"},{"@type":"City","name":"Fuveau"}],"parentOrganization":{"@id":"https://appatisserie.fr/#boutique-aix-en-provence"},"sameAs":["https://www.instagram.com/boulangerie_l_arbre_a_pain/"]}]}</script>
 <link rel="canonical" href="https://appatisserie.fr/">
@@ -121,6 +121,10 @@
   });
 
   var n = 0, vue = 0;
+  // Sur mobile, la photo de saison s'arrête là où le texte commence : sa hauteur suit celle du bloc de texte.
+  var mesure = function () { sec.style.setProperty("--htexte", texte.offsetHeight + "px"); };
+  addEventListener("resize", mesure);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(mesure);
   // Sur mobile, le fond sous la photo prend la couleur du sol de l'image (4e valeur de l'image, facultative).
   var ton = function (el) { sec.classList.toggle("is-clair", el.getAttribute("data-ton") === "clair"); sec.style.setProperty("--sol", el.getAttribute("data-sol") || ""); };
   var pose = function (k) {
@@ -139,6 +143,7 @@
     chapo.textContent = v.chapo;
     actions.textContent = "";
     v.liens.forEach(function (a) { actions.appendChild(a); });
+    mesure();
   };
   var montre = function (k) {
     if (k === vue) return;
@@ -325,20 +330,6 @@
       <a class="btn btn--or" href="equipe.html">Rencontrer l'équipe</a>
     </div>
   </div>
-</section>
-
-<section class="bloc plein fond-mie" aria-labelledby="t-ingr">
-  <div class="wrap">
-    <div class="duo" style="align-items:end;margin-bottom:clamp(30px,5vw,60px)">
-      <h2 class="titre titre--l" id="t-ingr" data-monte>Ce que l'on met dedans</h2>
-      <p class="chapo">Pas de création réussie sans produit juste. Passez la souris sur un ingrédient.</p>
-    </div>
-    <ul class="ingredients">
-      <li data-photo="https://images.unsplash.com/photo-1588467850695-a898367ce465?auto=format&fit=crop&w=700&q=80"><div class="ingredient"><h3 class="titre titre--l">Le beurre</h3><div><p class="chapo">Il donne le feuilletage, le fondant et ce parfum que l'on reconnaît de la rue.</p><figure class="ph ph--paysage " data-legende="Farine, œufs et beurre sur un torchon"><img src="https://images.unsplash.com/photo-1588467850695-a898367ce465?auto=format&fit=crop&w=800&q=80" alt="Farine, œufs et beurre sur un torchon" loading="lazy" decoding="async"></figure></div></div></li><li data-photo="https://images.unsplash.com/photo-1576186726580-a816e8b12896?auto=format&fit=crop&w=700&q=80"><div class="ingredient"><h3 class="titre titre--l">La farine</h3><div><p class="chapo">La base de tout. Elle décide de la croûte, de la mie et de la tenue d'un biscuit.</p><figure class="ph ph--paysage " data-legende="Farine et œufs"><img src="https://images.unsplash.com/photo-1576186726580-a816e8b12896?auto=format&fit=crop&w=800&q=80" alt="Farine et œufs" loading="lazy" decoding="async"></figure></div></div></li><li data-photo="https://images.unsplash.com/photo-1588467850140-763664599b53?auto=format&fit=crop&w=700&q=80"><div class="ingredient"><h3 class="titre titre--l">Les fruits</h3><div><p class="chapo">De saison, mûrs, travaillés en confit, en compotée ou en mousse.</p><figure class="ph ph--paysage " data-legende="Fraises fraîches dans un bol"><img src="https://images.unsplash.com/photo-1588467850140-763664599b53?auto=format&fit=crop&w=800&q=80" alt="Fraises fraîches dans un bol" loading="lazy" decoding="async"></figure></div></div></li><li data-photo="https://images.unsplash.com/photo-1541779859250-7c67d623e4da?auto=format&fit=crop&w=700&q=80"><div class="ingredient"><h3 class="titre titre--l">Le chocolat</h3><div><p class="chapo">En coque fine pour l'illusion, en ganache pour la gourmandise.</p><figure class="ph ph--paysage " data-legende="Tablette de chocolat et bocaux"><img src="https://images.unsplash.com/photo-1541779859250-7c67d623e4da?auto=format&fit=crop&w=800&q=80" alt="Tablette de chocolat et bocaux" loading="lazy" decoding="async"></figure></div></div></li><li data-photo="https://images.unsplash.com/photo-1776267890138-bf9d8c9ac67f?auto=format&fit=crop&w=700&q=80"><div class="ingredient"><h3 class="titre titre--l">Les fruits secs</h3><div><p class="chapo">Noisette, amande, pistache : torréfiés et pressés pour nos pralinés.</p><figure class="ph ph--paysage " data-legende="Coupes de fruits secs"><img src="https://images.unsplash.com/photo-1776267890138-bf9d8c9ac67f?auto=format&fit=crop&w=800&q=80" alt="Coupes de fruits secs" loading="lazy" decoding="async"></figure></div></div></li>
-    </ul>
-    <p class="espace-h"><a class="lien" href="ingredients.html">Tout savoir sur nos ingrédients</a></p>
-  </div>
-  <div class="flotte" aria-hidden="true"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" loading="lazy" decoding="async"></div>
 </section>
 
 <section class="bloc" aria-labelledby="t-journal">

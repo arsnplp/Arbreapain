@@ -171,6 +171,10 @@ function saisonsClient(S) {
   });
 
   var n = 0, vue = 0;
+  // Sur mobile, la photo de saison s'arrête là où le texte commence : sa hauteur suit celle du bloc de texte.
+  var mesure = function () { sec.style.setProperty("--htexte", texte.offsetHeight + "px"); };
+  addEventListener("resize", mesure);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(mesure);
   // Sur mobile, le fond sous la photo prend la couleur du sol de l'image (4e valeur de l'image, facultative).
   var ton = function (el) { sec.classList.toggle("is-clair", el.getAttribute("data-ton") === "clair"); sec.style.setProperty("--sol", el.getAttribute("data-sol") || ""); };
   var pose = function (k) {
@@ -189,6 +193,7 @@ function saisonsClient(S) {
     chapo.textContent = v.chapo;
     actions.textContent = "";
     v.liens.forEach(function (a) { actions.appendChild(a); });
+    mesure();
   };
   var montre = function (k) {
     if (k === vue) return;
@@ -740,7 +745,7 @@ function page({ fichier, titre, description, corps, racine = "", courant = "", o
 <meta property="og:url" content="${tete.match(/rel="canonical" href="([^"]+)"/)?.[1] || adresseUrl}">
 ${tete.includes('property="og:image"') ? "" : `<meta property="og:image" content="${SITE.domaine}/assets/media/hero-accueil.jpg">\n<meta name="twitter:card" content="summary_large_image">\n`}<link rel="icon" href="${r}assets/img/logo.png" type="image/png">
 <link rel="preload" href="${r}assets/fonts/instrument-serif-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
-${corps.includes("images.unsplash.com") ? `<link rel="preconnect" href="https://images.unsplash.com">\n` : ""}<link rel="stylesheet" href="${r}assets/css/style.css?v=32">
+${corps.includes("images.unsplash.com") ? `<link rel="preconnect" href="https://images.unsplash.com">\n` : ""}<link rel="stylesheet" href="${r}assets/css/style.css?v=33">
 <script>document.documentElement.className="js"</script>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 ${tete.includes('rel="canonical"') ? "" : `<link rel="canonical" href="${adresseUrl}">\n`}${tete}</head>
@@ -1031,26 +1036,6 @@ ${sectionBuches()}
       <a class="btn btn--or" href="equipe.html">Rencontrer l'équipe</a>
     </div>
   </div>
-</section>
-
-<section class="bloc plein fond-mie" aria-labelledby="t-ingr">
-  <div class="wrap">
-    <div class="duo" style="align-items:end;margin-bottom:clamp(30px,5vw,60px)">
-      <h2 class="titre titre--l" id="t-ingr" data-monte>Ce que l'on met dedans</h2>
-      <p class="chapo">Pas de création réussie sans produit juste. Passez la souris sur un ingrédient.</p>
-    </div>
-    <ul class="ingredients">
-      ${[
-        ["Le beurre", "Il donne le feuilletage, le fondant et ce parfum que l'on reconnaît de la rue.", "beurre"],
-        ["La farine", "La base de tout. Elle décide de la croûte, de la mie et de la tenue d'un biscuit.", "farine"],
-        ["Les fruits", "De saison, mûrs, travaillés en confit, en compotée ou en mousse.", "fraises"],
-        ["Le chocolat", "En coque fine pour l'illusion, en ganache pour la gourmandise.", "tablette"],
-        ["Les fruits secs", "Noisette, amande, pistache : torréfiés et pressés pour nos pralinés.", "noisettes"],
-      ].map(([n, t, p]) => `<li data-photo="${U(P[p][0], 700)}"><div class="ingredient"><h3 class="titre titre--l">${n}</h3><div><p class="chapo">${t}</p>${photo(p, "paysage", "", 800)}</div></div></li>`).join("")}
-    </ul>
-    <p class="espace-h"><a class="lien" href="ingredients.html">Tout savoir sur nos ingrédients</a></p>
-  </div>
-  <div class="flotte" aria-hidden="true"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div>
 </section>
 
 <section class="bloc" aria-labelledby="t-journal">
