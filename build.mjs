@@ -78,7 +78,7 @@ const SAISONS = [
     titre: "Les bûches\nde Noël",
     chapo: "Bûches de création, pains de fête et pièces à partager. Les commandes de Noël sont ouvertes.",
     cta: ["Commander ma bûche", "contact.html?demande=buche#commande"],
-    images: [["noel-2", "clair", "Deux bûches de Noël en trompe-l'œil, façon rondins, devant des sapins enneigés"]] },
+    images: [["noel-2", "clair", "Deux bûches de Noël en trompe-l'œil, façon rondins, devant des sapins enneigés", "#e1d8db"]] },
   { id: "nouvel-an", // 26 au 31 décembre
     titre: "Finir l'année\nen beauté",
     chapo: "Entremets de réveillon et pièces cocktail, sucrées et salées, pour recevoir le 31.",
@@ -137,6 +137,7 @@ function saisonsClient(S) {
   var imgs = s.images.map(function (im, i) {
     var el = new Image();
     el.setAttribute("data-ton", im[1]);
+    if (im[3]) el.setAttribute("data-sol", im[3]);
     el.alt = im[2];
     if (!i) el.fetchPriority = "high";
     el.src = "assets/media/saisons/" + im[0] + ".webp";
@@ -156,7 +157,7 @@ function saisonsClient(S) {
   };
   var vues = [
     { titre: s.titre, chapo: s.chapo, liens: [[s.cta[0], s.cta[1], "btn btn--clair"], [(s.second || ["Lire l'article", s.article])[0], (s.second || ["Lire l'article", s.article])[1], "btn btn--trait"]].map(lien) },
-    { titre: h1.textContent, chapo: chapo.textContent, liens: [].slice.call(actions.children) }
+    { titre: h1.textContent.replace(" et ", "\net "), chapo: chapo.textContent, liens: [].slice.call(actions.children) }
   ];
   // Flèches sur les côtés pour passer d'une affiche à l'autre.
   [["prec", "Affiche précédente", "M15 5l-7 7 7 7"], ["suiv", "Affiche suivante", "M9 5l7 7-7 7"]].forEach(function (f) {
@@ -170,16 +171,17 @@ function saisonsClient(S) {
   });
 
   var n = 0, vue = 0;
-  var ton = function (el) { sec.classList.toggle("is-clair", el.getAttribute("data-ton") === "clair"); };
+  // Sur mobile, le fond sous la photo prend la couleur du sol de l'image (4e valeur de l'image, facultative).
+  var ton = function (el) { sec.classList.toggle("is-clair", el.getAttribute("data-ton") === "clair"); sec.style.setProperty("--sol", el.getAttribute("data-sol") || ""); };
   var pose = function (k) {
     var saison = k === 0, v = vues[k];
     sec.classList.toggle("affiche--saison", saison);
-    if (saison) ton(imgs[n]); else sec.classList.remove("is-clair");
+    if (saison) ton(imgs[n]); else { sec.classList.remove("is-clair"); sec.style.removeProperty("--sol"); }
     imgs.forEach(function (el, i) { el.classList.toggle("is-visible", saison && i === n); });
     base.classList.toggle("is-visible", !saison);
     var cible = h1.querySelector(".m") || h1;
     cible.textContent = "";
-    h1.style.maxWidth = saison ? "none" : "12ch";
+    h1.style.maxWidth = "none";
     v.titre.split("\n").forEach(function (ligne, i) {
       if (i) cible.appendChild(document.createElement("br"));
       cible.appendChild(document.createTextNode(ligne));
@@ -738,7 +740,7 @@ function page({ fichier, titre, description, corps, racine = "", courant = "", o
 <meta property="og:url" content="${tete.match(/rel="canonical" href="([^"]+)"/)?.[1] || adresseUrl}">
 ${tete.includes('property="og:image"') ? "" : `<meta property="og:image" content="${SITE.domaine}/assets/media/hero-accueil.jpg">\n<meta name="twitter:card" content="summary_large_image">\n`}<link rel="icon" href="${r}assets/img/logo.png" type="image/png">
 <link rel="preload" href="${r}assets/fonts/instrument-serif-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
-${corps.includes("images.unsplash.com") ? `<link rel="preconnect" href="https://images.unsplash.com">\n` : ""}<link rel="stylesheet" href="${r}assets/css/style.css?v=29">
+${corps.includes("images.unsplash.com") ? `<link rel="preconnect" href="https://images.unsplash.com">\n` : ""}<link rel="stylesheet" href="${r}assets/css/style.css?v=32">
 <script>document.documentElement.className="js"</script>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 ${tete.includes('rel="canonical"') ? "" : `<link rel="canonical" href="${adresseUrl}">\n`}${tete}</head>
