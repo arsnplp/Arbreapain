@@ -71,3 +71,12 @@ Conséquences pour l'article du jour :
 - `node build.mjs` peut créer ou supprimer des pages `blog-….html` d'articles de fête : c'est normal, laissez ces changements dans le commit ;
 - le champ facultatif `"saison"` (`galette`, `valentin`, `paques`, `meres`, `peres`, `halloween`, `noel`, `nouvel-an`) ne sert que si le propriétaire demande un nouvel article de fête : le plus récent article portant ce champ remplace alors l'article de la maison comme article épinglé.
 - deux articles du fichier ne portent jamais la même date, et aucune date n'est dans le futur : la génération s'arrête sinon.
+
+## Liens internes et adresse (fait par la génération)
+
+`node build.mjs` ajoute tout seul, dans chaque article :
+
+- des liens vers les pages du site sur la première mention de certains sujets (trompe-l'œil, bûche de Noël, baguette de tradition, réception ou buffet, commande, ingrédients, pâtisseries ou entremets, Aix-en-Provence), quatre au plus, un par paragraphe ;
+- un bloc « Où nous trouver » en fin d'article, avec les deux adresses et les liens vers la boulangerie, les produits, les trompe-l'œil et la page Contact.
+
+Pour l'article du jour : écrire naturellement ces sujets dans le texte (au moins deux ou trois), citer une fois « notre boutique du 29 rue Espariat, à Aix-en-Provence », et ne pas recopier le bloc d'adresses à la main. Un lien écrit à la main reste possible : la génération n'en ajoute alors pas d'autre dans le même paragraphe. Ne pas faire de lien vers les pages `patisserie-….html` (pages locales, liées depuis le pied de page uniquement).

@@ -591,6 +591,108 @@ function fruit(nom, { clic = false, cls = "", r = "", deco = false } = {}) {
 /* ------------------------------------------------------------------ */
 /* Gabarit                                                             */
 /* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------ */
+/* Pages locales (référencement) : une page par commune                */
+/* ------------------------------------------------------------------ */
+// Liées depuis le pied de page uniquement. b = boutiques à montrer (index dans ADRESSES), la plus proche d'abord.
+// Rien d'inventé ici : pas d'horaires, pas de livraison, pas de temps de trajet tant que la maison ne les a pas confirmés.
+const VILLES = [
+  { slug: "aix-en-provence", nom: "Aix-en-Provence", de: "d'Aix-en-Provence", b: [0], chez: true,
+    titre: "Pâtisserie rue Espariat, centre-ville d'Aix-en-Provence | L'Arbre à Pain",
+    description: "L'Arbre à Pain, 29 rue Espariat à Aix-en-Provence : pâtisserie fine, trompe-l'œil, bûches et pain de tradition en plein centre-ville, près de la Rotonde.",
+    h1: "Votre pâtisserie au cœur d'Aix-en-Provence",
+    chapo: "Au 29 rue Espariat, tout près de la Rotonde et du cours Mirabeau : pâtisserie fine, trompe-l'œil et pain de tradition en plein centre-ville.",
+    h2: "29 rue Espariat, en plein centre",
+    p: ["La rue Espariat traverse le centre-ville d'Aix-en-Provence, à deux pas de la Rotonde et de la place d'Albertas. Notre boutique se trouve au numéro 29 : on y passe en faisant ses courses, en sortant du bureau ou avant un dîner chez des amis.",
+      "Vous y trouvez les pâtisseries de la maison, nos fruits en trompe-l'œil façonnés à la main, les bûches à l'approche de Noël et la baguette de tradition qui a fait notre réputation. Pour un gâteau d'anniversaire, une pièce de réception ou une grande tablée, la commande se prépare à l'avance, depuis la page Contact."] },
+  { slug: "mimet", nom: "Mimet", de: "de Mimet", b: [1, 0], chez: true,
+    titre: "Boulangerie pâtisserie à Mimet | L'Arbre à Pain",
+    description: "L'Arbre à Pain à Mimet, sur le parking Intermarché : boulangerie, pâtisseries, trompe-l'œil et gâteaux sur commande. Notre seconde adresse est à Aix-en-Provence.",
+    h1: "Votre boulangerie pâtisserie à Mimet",
+    chapo: "Sur le parking Intermarché de Mimet : le pain du jour, les pâtisseries de la maison et nos trompe-l'œil, sans descendre jusqu'à Aix.",
+    h2: "À Mimet, sur le parking Intermarché",
+    p: ["Mimet est un village perché du massif de l'Étoile, entre Aix-en-Provence et Marseille. Notre boutique s'y trouve sur le parking Intermarché : on se gare devant, on repart avec le pain, le dessert du dimanche ou la commande de la semaine.",
+      "Toute notre gamme de pâtisseries y est proposée, avec les fruits en trompe-l'œil et les bûches de fin d'année. Notre autre adresse vous accueille au centre d'Aix-en-Provence, 29 rue Espariat."] },
+  { slug: "gardanne", nom: "Gardanne", de: "de Gardanne", b: [1, 0],
+    chapo: "Gardanne et Mimet sont voisines : notre boutique de Mimet est la plus proche des Gardannais.",
+    p: ["Entre Aix-en-Provence et Marseille, Gardanne touche la commune de Mimet. C'est donc notre boutique du parking Intermarché, à Mimet, qui se trouve au plus près pour le pain du jour comme pour le dessert du week-end.",
+      "Si vous travaillez ou sortez à Aix, notre adresse du 29 rue Espariat vous attend aussi en plein centre-ville. Dans les deux boutiques : pâtisseries de la maison, fruits en trompe-l'œil et pièces sur commande."] },
+  { slug: "simiane-collongue", nom: "Simiane-Collongue", de: "de Simiane-Collongue", b: [1, 0],
+    chapo: "Au pied du massif de l'Étoile, Simiane-Collongue est voisine de Mimet, où se trouve notre boutique la plus proche.",
+    p: ["Simiane-Collongue et Mimet partagent le même versant du massif de l'Étoile. Depuis Simiane, notre boutique de Mimet, sur le parking Intermarché, est la plus simple à rejoindre pour une baguette de tradition ou un entremets.",
+      "Pour un anniversaire, un baptême ou un repas de famille, la commande se passe en ligne en quelques lignes, puis se retire en boutique, à Mimet ou à Aix-en-Provence selon ce qui vous arrange."] },
+  { slug: "greasque", nom: "Gréasque", de: "de Gréasque", b: [1, 0],
+    chapo: "Depuis Gréasque, notre boutique de Mimet est toute proche pour le pain, les pâtisseries et les gâteaux sur commande.",
+    p: ["Ancien village minier du bassin de Gardanne, Gréasque se trouve tout près de Mimet. Notre boutique du parking Intermarché y propose chaque jour le pain de la maison et toute notre gamme de pâtisseries.",
+      "Nos fruits en trompe-l'œil, façonnés à la main, font un dessert qui surprend à table : une poire, une noix ou une pêche qui se révèlent être une pâtisserie. Ils se réservent à l'avance, comme les gâteaux de fête."] },
+  { slug: "fuveau", nom: "Fuveau", de: "de Fuveau", b: [1, 0],
+    chapo: "Depuis Fuveau, vous avez le choix entre nos deux boutiques : Mimet et le centre d'Aix-en-Provence.",
+    p: ["Dans la vallée de l'Arc, Fuveau se situe entre nos deux adresses. La boutique de Mimet, sur le parking Intermarché, et celle du 29 rue Espariat, à Aix-en-Provence, proposent les mêmes créations de la maison.",
+      "Pour une réception, un mariage ou un événement d'entreprise autour de Fuveau, nous préparons des pièces sur mesure : mignardises, entremets à partager et fruits en trompe-l'œil. Comptez idéalement trois semaines de délai."] },
+  { slug: "bouc-bel-air", nom: "Bouc-Bel-Air", de: "de Bouc-Bel-Air", b: [0, 1],
+    chapo: "Entre Aix-en-Provence et Marseille, Bouc-Bel-Air se trouve entre nos deux boutiques.",
+    p: ["Bouc-Bel-Air touche à la fois Aix-en-Provence et le secteur de Gardanne et Mimet. Selon votre trajet du jour, vous nous retrouvez au 29 rue Espariat, au centre d'Aix, ou sur le parking Intermarché de Mimet.",
+      "Dans les deux boutiques, la baguette de tradition côtoie les pâtisseries fines et les trompe-l'œil. Un gâteau pour dix, une pièce montée ou un buffet sucré se commandent à l'avance depuis la page Contact."] },
+  { slug: "meyreuil", nom: "Meyreuil", de: "de Meyreuil", b: [0, 1],
+    chapo: "Aux portes d'Aix-en-Provence, Meyreuil est à portée de nos deux boutiques.",
+    p: ["Meyreuil s'étend entre Aix-en-Provence et Gardanne. Notre boutique du 29 rue Espariat, au centre d'Aix, et celle de Mimet vous accueillent toutes les deux avec les créations de la maison.",
+      "Derrière la vitrine : vingt-huit ans de métier, des pâtisseries faites maison et des fruits en trompe-l'œil qui ont fait connaître L'Arbre à Pain bien au-delà du pays d'Aix."] },
+  { slug: "venelles", nom: "Venelles", de: "de Venelles", b: [0],
+    chapo: "Juste au nord d'Aix-en-Provence, Venelles est toute proche de notre boutique du centre-ville.",
+    p: ["Depuis Venelles, notre adresse la plus proche est celle du 29 rue Espariat, au centre d'Aix-en-Provence, près de la Rotonde. L'occasion de joindre l'utile à l'agréable lors d'un passage en ville.",
+      "Pâtisseries fines, fruits en trompe-l'œil, bûches à Noël et galettes en janvier : les créations suivent les saisons. Pour être sûr de trouver ce que vous cherchez, réservez-le à l'avance depuis la page Contact."] },
+  { slug: "eguilles", nom: "Éguilles", de: "d'Éguilles", b: [0],
+    chapo: "À l'ouest d'Aix-en-Provence, Éguilles est toute proche de notre boutique de la rue Espariat.",
+    p: ["Pour les habitants d'Éguilles, notre boutique la plus proche se trouve au centre d'Aix-en-Provence, 29 rue Espariat, à deux pas de la Rotonde.",
+      "On y vient pour une tradition bien cuite, un éclair, ou pour découvrir nos trompe-l'œil : des fruits plus vrais que nature, avec une coque fine, une mousse légère et un cœur qui surprend à la découpe."] },
+].map((v) => ({ ...v, url: `patisserie-${v.slug}.html`,
+  titre: v.titre || `Pâtisserie et boulangerie près ${v.de} | L'Arbre à Pain`,
+  description: v.description || `Habitants ${v.de} : retrouvez L'Arbre à Pain à ${v.b.map((i) => ADRESSES[i].ville).join(" et à ")}. Pâtisserie fine, trompe-l'œil, pain de tradition et gâteaux sur commande.`,
+  h1: v.h1 || `Votre pâtisserie près ${v.de}`,
+  h2: v.h2 || (v.b.length > 1 ? `Deux boutiques près ${v.de}` : `La boutique la plus proche ${v.de}`) }));
+
+// Dimensions d'une image locale (JPEG, PNG, WebP), lues dans le fichier : sert à réserver la place avant le chargement.
+const DIMS = new Map();
+function dims(chemin) {
+  if (DIMS.has(chemin)) return DIMS.get(chemin);
+  let d = null;
+  try {
+    const b = readFileSync(new URL(chemin, import.meta.url));
+    if (b.toString("latin1", 1, 4) === "PNG") d = [b.readUInt32BE(16), b.readUInt32BE(20)];
+    else if (b.toString("latin1", 0, 4) === "RIFF") {
+      const t = b.toString("latin1", 12, 16);
+      if (t === "VP8X") d = [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+      else if (t === "VP8 ") d = [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+      else if (t === "VP8L") { const n = b.readUInt32LE(21); d = [(n & 0x3fff) + 1, ((n >>> 14) & 0x3fff) + 1]; }
+    } else if (b[0] === 0xff && b[1] === 0xd8) {
+      for (let i = 2; i < b.length - 9;) {
+        if (b[i] !== 0xff) { i++; continue; }
+        const m = b[i + 1];
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) { d = [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; break; }
+        i += 2 + b.readUInt16BE(i + 2);
+      }
+    }
+  } catch { d = null; }
+  if (d && !(d[0] > 0 && d[1] > 0)) d = null;
+  DIMS.set(chemin, d);
+  return d;
+}
+// Chaque <img> local reçoit ses dimensions ; passé la première section, les images se chargent à l'approche.
+function soigneImages(html) {
+  const debut = html.indexOf("<main>");
+  const finTete = html.indexOf("</section>", debut);
+  return html.replace(/<img\b[^>]*>/g, (t, pos) => {
+    const src = (t.match(/\ssrc="([^"]+)"/) || [])[1];
+    if (!src) return t;
+    let plus = "";
+    if (!/\swidth=/.test(t) && !/^https?:/.test(src)) { const d = dims(src.replace(/^(\.\.\/)+/, "").split("?")[0]); if (d) plus += ` width="${d[0]}" height="${d[1]}" data-dim`; }
+    if (finTete > 0 && pos > finTete && !/\sloading=|fetchpriority=/.test(t) && !/class="[^"]*fruit/.test(t)) plus += ` loading="lazy"${/decoding=/.test(t) ? "" : ' decoding="async"'}`;
+    return plus ? t.replace(/\s*\/?>$/, plus + ">") : t;
+  });
+}
+const PLAN = []; // pages du site, pour sitemap.xml
+
+const ICONES_PIN = `<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21.5s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10.5" r="2.3"/></svg>`;
 const logo = (r) => `<span class="pastille"><img src="${r}assets/img/logo.png" alt="" width="414" height="414"></span>`;
 const marque = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c7 0 12 5 12 11 0 2-.5 3.6-1.4 5 2.7 1.4 4.400 4 4.400 7 0 5-4.500 8-10 8h-2v3h-6v-3h-2C9.500 34 5 31 5 26c0-3 1.700-5.600 4.400-7C8.500 17.600 8 16 8 14 8 8 13 3 20 3Z" fill="#B4472A"/><path d="M20 12v20M20 18l-5-4M20 23l6-5M20 28l-5-4" fill="none" stroke="#EBD49A" stroke-width="2" stroke-linecap="round"/></svg>`;
 const NAV = [
@@ -603,17 +705,23 @@ const NAV = [
   ["blog.html", "Blog"],
 ];
 
-function page({ fichier, titre, description, corps, racine = "", courant = "", ogType = "website", tete = "" }) {
+function page({ fichier, titre, description, corps, racine = "", courant = "", ogType = "website", tete = "", maj = "" }) {
   const r = racine;
   const liens = NAV.map(([h, t]) => `<a href="${r}${h}"${h === courant ? ' aria-current="page"' : ""}>${t}</a>`).join("");
   const tel = SITE.telephone ? `<li><a href="tel:${SITE.telephone.replace(/\s/g, "")}">${SITE.telephone}</a></li>` : "";
-  const ld = {
-    "@context": "https://schema.org", "@type": "Bakery", name: SITE.nom,
-    description: "Pâtisserie fine, trompe-l'œil et boulangerie artisanale à Aix-en-Provence.",
-    address: { "@type": "PostalAddress", addressLocality: SITE.ville, addressRegion: SITE.region, addressCountry: "FR", streetAddress: SITE.rue, postalCode: SITE.codePostal },
-    hasMap: ADRESSES[0].carte,
+  const adresseUrl = `${SITE.domaine}/${fichier === "index.html" ? "" : fichier}`;
+  PLAN.push({ fichier, url: adresseUrl, cache: tete.includes('content="noindex"'), maj });
+  const ld = { "@context": "https://schema.org", "@graph": ADRESSES.map((a, i) => ({
+    "@type": "Bakery", "@id": `${SITE.domaine}/#boutique-${ancre(a.ville)}`, name: i ? `${SITE.nom}, ${a.ville}` : SITE.nom,
+    description: `Pâtisserie fine, trompe-l'œil et boulangerie artisanale à ${a.ville}.`,
+    url: i ? `${SITE.domaine}/patisserie-${ancre(a.ville)}.html` : `${SITE.domaine}/`,
+    image: `${SITE.domaine}/assets/media/${a.image}`, logo: `${SITE.domaine}/assets/img/logo.png`,
+    address: { "@type": "PostalAddress", streetAddress: a.rue, postalCode: a.cp.slice(0, 5), addressLocality: a.ville, addressRegion: SITE.region, addressCountry: "FR" },
+    hasMap: a.carte, servesCuisine: "Pâtisserie, boulangerie",
+    areaServed: VILLES.filter((v) => v.b[0] === i).map((v) => ({ "@type": "City", name: v.nom })),
+    ...(i ? { parentOrganization: { "@id": `${SITE.domaine}/#boutique-${ancre(ADRESSES[0].ville)}` } } : {}),
     ...(SITE.telephone ? { telephone: SITE.telephone } : {}), sameAs: [SITE.instagram],
-  };
+  })) };
   const html = `<!doctype html>
 <html lang="fr" class="no-js">
 <head>
@@ -626,13 +734,14 @@ function page({ fichier, titre, description, corps, racine = "", courant = "", o
 <meta property="og:description" content="${description}">
 <meta property="og:type" content="${ogType}">
 <meta property="og:locale" content="fr_FR">
-<link rel="icon" href="${r}assets/img/logo.png" type="image/png">
+<meta property="og:site_name" content="${SITE.nom}">
+<meta property="og:url" content="${tete.match(/rel="canonical" href="([^"]+)"/)?.[1] || adresseUrl}">
+${tete.includes('property="og:image"') ? "" : `<meta property="og:image" content="${SITE.domaine}/assets/media/hero-accueil.jpg">\n<meta name="twitter:card" content="summary_large_image">\n`}<link rel="icon" href="${r}assets/img/logo.png" type="image/png">
 <link rel="preload" href="${r}assets/fonts/instrument-serif-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preconnect" href="https://images.unsplash.com">
-<link rel="stylesheet" href="${r}assets/css/style.css?v=28">
+${corps.includes("images.unsplash.com") ? `<link rel="preconnect" href="https://images.unsplash.com">\n` : ""}<link rel="stylesheet" href="${r}assets/css/style.css?v=29">
 <script>document.documentElement.className="js"</script>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
-${tete.includes('rel="canonical"') ? "" : `<link rel="canonical" href="${SITE.domaine}/${fichier === "index.html" ? "" : fichier}">\n`}${tete}</head>
+${tete.includes('rel="canonical"') ? "" : `<link rel="canonical" href="${adresseUrl}">\n`}${tete}</head>
 <body>
 <div class="rideau" aria-hidden="true">${logo(r)}</div>
 <header class="tete">
@@ -660,6 +769,7 @@ ${corps}
       <li><a href="${r}contact.html">Contact</a></li>
     </ul></div>
   </div>
+  <nav class="wrap pied__zones" aria-label="Près de chez vous"><h2>Près de chez vous</h2><ul>${VILLES.map((v) => `<li><a href="${r}${v.url}"${v.url === fichier ? ' aria-current="page"' : ""}>${v.nom}</a></li>`).join("")}</ul></nav>
   <p class="pied__mot" aria-hidden="true">L'Arbre à Pain</p>
   <div class="wrap pied__bas"><span>© ${new Date().getFullYear()} ${SITE.nom}</span><a href="${r}mentions-legales.html">Mentions légales</a><span>Fait par <a href="https://acco-lab.fr" target="_blank" rel="noopener">Acco-lab</a></span></div>
 </footer>
@@ -669,7 +779,7 @@ ${corps}
 <script src="${r}assets/js/main.js?v=5" defer></script>
 </body>
 </html>`;
-  writeFileSync(new URL(fichier, import.meta.url), html);
+  writeFileSync(new URL(fichier, import.meta.url), soigneImages(html));
 }
 
 const appel = (titre, texte, r = "") => `<section class="appel plein">
@@ -812,7 +922,7 @@ page({
   description: "Pâtisserie premium à Aix-en-Provence : trompe-l'œil plus vrais que nature, pièces fines pour vos événements, boulangerie et pâtisserie traditionnelle. 28 ans d'expérience.",
   corps: `
 <section class="affiche affiche--accueil plein">
-  <div class="affiche__cadre"><img data-zoom src="assets/media/hero-accueil.jpg" alt="La boutique L'Arbre à Pain : vitrine de viennoiseries, pâtisseries et trompe-l'œil"></div>
+  <div class="affiche__cadre"><img data-zoom src="assets/media/hero-accueil.jpg" alt="La boutique L'Arbre à Pain : vitrine de viennoiseries, pâtisseries et trompe-l'œil" fetchpriority="high"></div>
   <div class="affiche__texte wrap">
     <h1 class="titre titre--xl" data-monte style="max-width:12ch">Pâtisserie fine et trompe-l'œil</h1>
     <div class="affiche__bas">
@@ -1412,8 +1522,52 @@ ${scriptEpingle}
 ${appel("Vous préférez goûter l'original ?", "Les créations de la maison vous attendent en boutique et sur commande.")}`,
 });
 
-for (const x of BLOG) {
-  const autres = PUBLIES.filter((y) => y !== x);
+// Maillage interne : dans chaque article, la première mention de ces sujets devient un lien vers la page du site.
+// Un lien par paragraphe, quatre par article au plus, jamais dans un paragraphe qui a déjà un lien écrit à la main.
+const MAILLAGE = [
+  [/trompe-l['’]œil/i, "trompe-l-oeil.html"],
+  [/bûches? de Noël|bûches? (?:roulée|entremets|glacée|pâtissière)s?/i, "produits.html#buches"],
+  [/baguettes? de tradition/i, "boutique.html"],
+  [/pièces? cocktail|réceptions?|buffets?/i, "evenements.html"],
+  [/sur commande|commandes?\b|commander/i, "contact.html"],
+  [/ingrédients/i, "ingredients.html"],
+  [/pâtisseries|entremets/i, "produits.html"],
+  [/laboratoire/i, "equipe.html"],
+  [/Aix-en-Provence/, "contact.html#adresses"],
+];
+function mailler(x) {
+  const fait = new Set();
+  const tout = JSON.stringify([x.intro, x.parties, x.liste, x.conseil]);
+  for (const [, h] of MAILLAGE) if (tout.includes(`href=\\"${h}`) || tout.includes(`href="${h}`)) fait.add(h);
+  let reste = 4;
+  const lie = (t) => {
+    if (reste <= 0 || /<a\b/.test(t)) return t;
+    for (const [re, h] of MAILLAGE) {
+      if (fait.has(h)) continue;
+      const bouts = t.split(/(<[^>]+>)/);
+      const k = bouts.findIndex((b) => !b.startsWith("<") && re.test(b));
+      if (k < 0) continue;
+      bouts[k] = bouts[k].replace(re, (m) => `<a href="${h}">${m}</a>`);
+      fait.add(h); reste--;
+      return bouts.join("");
+    }
+    return t;
+  };
+  const parties = x.parties.map((s) => ({ ...s, p: s.p.map(lie) }));
+  return { ...x, parties, intro: lie(x.intro) };
+}
+// Bloc de fin d'article : l'adresse de la boutique et les pages à visiter ensuite.
+const blocBoutique = `
+      <aside class="ou" aria-labelledby="t-ou">
+        <p class="encart__sur" id="t-ou">Où nous trouver</p>
+        <p>L'Arbre à Pain vous accueille dans sa boutique d'Aix-en-Provence, en plein centre-ville, et dans celle de Mimet.</p>
+        <address>${ADRESSES.map((a) => `<a href="contact.html#adresses"><strong>${a.ville}</strong> ${a.rue}, ${a.cp}</a>`).join("")}</address>
+        <p class="ou__liens"><a class="lien" href="boutique.html">La boulangerie</a><a class="lien" href="produits.html">Nos pâtisseries</a><a class="lien" href="trompe-l-oeil.html">Les trompe-l'œil</a><a class="lien" href="contact.html">Commander</a></p>
+      </aside>`;
+
+for (const brut of BLOG) {
+  const x = mailler(brut);
+  const autres = PUBLIES.filter((y) => y !== brut);
   const i = Math.max(0, autres.findIndex((y) => y.date < x.date));
   const proches = autres.slice(i).concat(autres.slice(0, i)).slice(0, 3);
   const contenu = x.parties.map((s, k) => `
@@ -1424,7 +1578,7 @@ for (const x of BLOG) {
       <aside class="encart"><div><p class="encart__sur">Sur commande</p><h3 class="titre titre--s">${x.appel[0]}</h3><p>${x.appel[1]}</p><a class="btn btn--petit" href="contact.html">Nous écrire ${ICONES.fleche}</a></div><img src="assets/media/trompe-planche.jpg" alt="" loading="lazy" decoding="async"></aside>` : ""}${k === x.parties.length - 2 ? `
       <blockquote class="citation"><p>«\u00a0${x.citation}\u00a0»</p><cite>L'équipe de L'Arbre à Pain</cite></blockquote>` : ""}`).join("");
   page({
-    fichier: x.url, courant: "blog.html", ogType: "article",
+    fichier: x.url, courant: "blog.html", ogType: "article", maj: x.date,
     titre: `${x.titre} | L'Arbre à Pain`, description: x.resume,
     tete: `${x.date > AUJ ? `<meta name="robots" content="noindex">\n` : ""}<link rel="canonical" href="${BASE}/${x.url}">\n<meta property="og:image" content="${BASE}/${x.img}">\n<meta name="twitter:card" content="summary_large_image">\n<meta property="article:published_time" content="${x.jour[0]}">\n<meta property="article:modified_time" content="${x.jour[0]}">\n` + ldBlog({ "@context": "https://schema.org", "@graph": [
       { "@type": "BlogPosting", headline: x.titre, description: x.resume, image: `${BASE}/${x.img}`, datePublished: x.jour[0], dateModified: x.jour[0], author: { "@type": "Organization", name: SITE.nom, url: `${BASE}/equipe.html` }, publisher: { "@type": "Organization", name: SITE.nom, logo: { "@type": "ImageObject", url: `${BASE}/assets/img/logo.png` } }, mainEntityOfPage: `${BASE}/${x.url}`, inLanguage: "fr-FR" },
@@ -1469,7 +1623,7 @@ for (const x of BLOG) {
     </div>
   </aside>
   <article class="texte">
-    <p class="texte__intro">${x.intro}</p>${contenu}
+    <p class="texte__intro">${x.intro}</p>${contenu}${blocBoutique}
   </article>
 </div></section>
 
@@ -1501,6 +1655,88 @@ ${appel(x.appel[0], x.appel[1])}
   liens.forEach(function (a) { a.addEventListener("click", function () { if (etroit()) sommaire.removeAttribute("open"); }); });
 })();
 </script>`,
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Pages locales                                                       */
+/* ------------------------------------------------------------------ */
+const carteLieu = (a) => `<article class="lieu">
+        <div class="lieu__haut">
+          <figure class="lieu__photo"><img src="assets/media/${a.image}" alt="${a.alt}" loading="lazy"></figure>
+          <div class="lieu__texte">
+            <h3 class="titre titre--m">${ICONES_PIN}${a.ville}</h3>
+            <address>${a.rue}<br>${a.cp}</address>
+            <p>${a.texte}</p>
+          </div>
+        </div>
+        <iframe class="lieu__carte" src="${a.integre}" title="Carte : L'Arbre à Pain, ${a.adresse}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      </article>`;
+const PISTES = [
+  ["trompe-l-oeil.html", "Les trompe-l'œil", "Des fruits qui n'en sont pas : coque fine, mousse légère et cœur qui surprend."],
+  ["produits.html", "Pâtisseries et bûches", "La galerie des créations de la maison, des entremets aux bûches de Noël."],
+  ["boutique.html", "La boulangerie", "La baguette de tradition, les viennoiseries et le salé du midi."],
+  ["evenements.html", "Événements", "Mariages, anniversaires, réceptions : des pièces préparées sur mesure."],
+];
+for (const v of VILLES) {
+  const lieux = v.b.map((i) => ADRESSES[i]);
+  const proche = lieux[0];
+  const faq = [
+    [`Où se trouve la boutique L'Arbre à Pain la plus proche ${v.de} ?`, v.chez
+      ? `Notre boutique ${v.de} se trouve à cette adresse : ${proche.rue}, ${proche.cp}.${lieux[1] ? ` Notre autre boutique est à ${lieux[1].ville} : ${lieux[1].rue}, ${lieux[1].cp}.` : ` Notre autre boutique est à ${ADRESSES[1].ville} : ${ADRESSES[1].rue}, ${ADRESSES[1].cp}.`}`
+      : `La plus proche est celle de ${proche.ville} : ${proche.rue}, ${proche.cp}.${lieux[1] ? ` Notre autre boutique est à ${lieux[1].ville} : ${lieux[1].rue}, ${lieux[1].cp}.` : ""}`],
+    [`Comment commander un gâteau ou des trompe-l'œil quand on habite ${v.nom} ?`, `Envoyez votre demande depuis la page Contact du site, en précisant la date et le nombre de personnes. Nous vous répondons, puis la commande se retire en boutique, à ${ADRESSES[0].ville} ou à ${ADRESSES[1].ville}.`],
+    ["Que trouve-t-on à L'Arbre à Pain ?", "Du pain de tradition façonné à la main, des pâtisseries fines, des fruits en trompe-l'œil, des bûches à Noël et des pièces sur mesure pour les événements."],
+  ];
+  const texte = `<div class="pile-texte ville__texte">
+      <h2 class="titre titre--l" data-monte>${v.h2}</h2>
+      ${v.p.map((t) => `<p>${t}</p>`).join("\n      ")}
+      <div class="appel__actions" style="margin:6px 0 0;justify-content:flex-start"><a class="btn" href="contact.html">Commander ou demander un devis</a><a class="btn btn--trait" href="${proche.itineraire}" target="_blank" rel="noopener">Itinéraire vers ${proche.ville}</a></div>
+    </div>`;
+  page({
+    fichier: v.url, titre: v.titre, description: v.description,
+    tete: `<meta property="og:image" content="${BASE}/assets/media/${proche.image}">\n<meta name="twitter:card" content="summary_large_image">\n` + ldBlog({ "@context": "https://schema.org", "@graph": [
+      { "@type": "WebPage", "@id": `${BASE}/${v.url}`, url: `${BASE}/${v.url}`, name: v.titre, description: v.description, inLanguage: "fr-FR", about: { "@id": `${BASE}/#boutique-${ancre(proche.ville)}` } },
+      { "@type": "BreadcrumbList", itemListElement: [["Accueil", `${BASE}/`], [v.nom, `${BASE}/${v.url}`]].map(([name, item], n) => ({ "@type": "ListItem", position: n + 1, name, item })) },
+      { "@type": "FAQPage", mainEntity: faq.map(([q, r]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: r } })) },
+    ] }),
+    corps: `
+<section class="entree plein fond-terre ville-tete"><div class="wrap">
+  ${fil(["Accueil", "index.html"], [v.nom])}
+  <h1 class="titre titre--xl" data-monte>${v.h1.replace(v.nom, `<span class="soude">${v.nom}</span>`)}</h1>
+  <p class="chapo">${v.chapo}</p>
+</div></section>
+
+<section class="bloc" aria-label="${v.h2}"><div class="wrap">
+  ${lieux.length > 1 ? `${texte}
+  <div class="lieux ville__lieux">
+      ${lieux.map(carteLieu).join("\n      ")}
+  </div>` : `<div class="ville__duo">
+    ${texte}
+    ${carteLieu(proche)}
+  </div>`}
+</div></section>
+
+<section class="bloc plein fond-mie" aria-labelledby="t-pistes"><div class="wrap">
+  <h2 class="titre titre--l" id="t-pistes" data-monte>Ce qui vous attend en boutique</h2>
+  <ul class="pistes">
+    ${PISTES.map(([h, t, d]) => `<li><a class="piste" href="${h}"><span class="titre titre--s">${t}</span><span>${d}</span><span class="piste__va">Découvrir ${ICONES.fleche}</span></a></li>`).join("\n    ")}
+  </ul>
+</div></section>
+
+<section class="bloc" aria-labelledby="t-faq"><div class="wrap ville__bas">
+  <div>
+    <h2 class="titre titre--m" id="t-faq">Questions fréquentes</h2>
+    <dl class="faq">
+      ${faq.map(([q, r]) => `<div><dt>${q}</dt><dd>${r}</dd></div>`).join("\n      ")}
+    </dl>
+  </div>
+  <nav aria-labelledby="t-autour">
+    <h2 class="titre titre--m" id="t-autour">Aussi près de chez vous</h2>
+    <ul class="communes">${VILLES.filter((y) => y !== v).map((y) => `<li><a href="${y.url}">${y.nom}</a></li>`).join("")}</ul>
+  </nav>
+</div></section>
+${appel(`Un dessert qui marque, près ${v.de}`, "Dites-nous la date et le nombre de convives : nous préparons votre commande pour le jour venu.")}`,
   });
 }
 
@@ -1549,7 +1785,7 @@ ${entree({ titre: "Nous contacter", chapo: "Une commande, un devis, une question
         <div class="lieu__haut">
           <figure class="lieu__photo"><img src="assets/media/${a.image}" alt="${a.alt}" loading="lazy"></figure>
           <div class="lieu__texte">
-            <h3 class="titre titre--m"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21.5s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10.5" r="2.3"/></svg>${a.ville}</h3>
+            <h3 class="titre titre--m">${ICONES_PIN}${a.ville}</h3>
             <address>${a.rue}<br>${a.cp}</address>
             <p>${a.texte}</p>
           </div>
@@ -1577,6 +1813,14 @@ page({
 });
 
 mkdirSync(new URL("assets/img/", import.meta.url), { recursive: true });
+
+// Plan du site et consignes aux robots : toutes les pages publiques, sans les pages masquées (noindex).
+writeFileSync(new URL("sitemap.xml", import.meta.url), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${PLAN.filter((p) => !p.cache).map((p) => `  <url><loc>${p.url}</loc>${p.maj ? `<lastmod>${p.maj}</lastmod>` : ""}</url>`).join("\n")}
+</urlset>
+`);
+writeFileSync(new URL("robots.txt", import.meta.url), `User-agent: *\nAllow: /\n\nSitemap: ${SITE.domaine}/sitemap.xml\n`);
 console.log("Site généré.");
 
 // Ménage : les pages d'articles qui ne doivent pas (ou plus) être en ligne sont supprimées.

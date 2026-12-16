@@ -697,3 +697,42 @@ body::after{content:"";position:fixed;inset:0;z-index:80;pointer-events:none;opa
 @media (prefers-reduced-motion:reduce){.fiche{animation:none}}
 .produits__intro--seul{padding-bottom:.55em}
 .produits__intro--seul .chapo{font-size:clamp(1.15rem,1.7vw,1.45rem);line-height:1.45}
+
+/* Images : la place est réservée grâce aux dimensions écrites à la génération, la hauteur suit la largeur */
+:where(img[data-dim]){height:auto}
+/* Pied de page : communes desservies */
+.pied__zones{margin-top:clamp(34px,5vw,60px);padding-top:26px;border-top:1px solid rgba(247,239,225,.16)}
+.pied__zones ul{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:.95rem}
+.pied__zones li+li{margin-top:0}
+.pied__zones a{opacity:.82}
+.pied__zones a:hover,.pied__zones a[aria-current]{opacity:1;color:var(--or-clair)}
+/* Pages locales */
+.ville-tete .titre{max-width:17ch}
+@media (min-width:760px){.soude{white-space:nowrap}}
+.ville__duo{display:grid;grid-template-columns:1fr minmax(0,560px);gap:clamp(28px,5vw,80px);align-items:start}
+.ville__texte{max-width:62ch}
+.ville__texte p{font-size:1.08rem;line-height:1.65}
+.ville__lieux{margin-top:clamp(36px,5vw,64px)}
+.pistes{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(14px,1.8vw,24px);margin-top:clamp(30px,4.5vw,56px)}
+.piste{display:grid;gap:12px;align-content:start;height:100%;padding:clamp(20px,2.2vw,30px);border-radius:14px;background:var(--farine);text-decoration:none;box-shadow:0 0 0 1px rgba(200,160,74,.4);transition:transform .5s var(--ease),box-shadow .5s var(--ease)}
+.piste:hover{transform:translateY(-4px);box-shadow:0 0 0 1px var(--or),0 30px 40px -34px rgba(43,20,12,.55)}
+.piste__va{display:inline-flex;align-items:center;gap:8px;margin-top:6px;font-weight:600;color:var(--terre)}
+.piste__va svg{width:1em;height:1em}
+.ville__bas{display:grid;grid-template-columns:1.35fr 1fr;gap:clamp(34px,6vw,100px);align-items:start}
+.faq{display:grid;gap:22px;margin-top:26px}
+.faq dt{font-weight:700;font-size:1.08rem}
+.faq dd{margin:8px 0 0;line-height:1.6;max-width:60ch}
+.communes{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.communes a{display:block;padding:.55em 1em;border-radius:999px;background:var(--mie);text-decoration:none;font-weight:600;font-size:.95rem;transition:background .3s,color .3s}
+.communes a:hover{background:var(--terre);color:var(--farine)}
+@media (max-width:1080px){.pistes{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:900px){.ville__duo,.ville__bas{grid-template-columns:1fr}}
+@media (max-width:520px){.pistes{grid-template-columns:1fr}}
+/* Article : bloc « Où nous trouver » */
+.ou{display:grid;gap:14px;margin-top:clamp(40px,5vw,64px);padding:clamp(22px,3vw,34px);border-radius:14px;background:var(--mie);font-size:1rem;line-height:1.55}
+.ou address{display:grid;gap:8px;font-style:normal}
+.ou address a{text-decoration:none}
+.ou address a:hover{text-decoration:underline;text-underline-offset:.25em}
+.ou address strong{display:inline-block;min-width:9.5em}
+.ou__liens{display:flex;flex-wrap:wrap;gap:8px 22px}
+.texte p a:not(.btn){text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.25em;text-decoration-color:var(--or)}
