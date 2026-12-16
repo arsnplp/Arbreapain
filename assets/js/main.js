@@ -222,7 +222,8 @@
     const montre = (i) => {
       const liste = visibles(); courant = (i + liste.length) % liste.length;
       const t = liste[courant], v = $("video", t), im = $("img:not(.pastille img)", t);
-      zone.innerHTML = (v ? `<video src="${v.getAttribute("src")}" controls autoplay loop playsinline></video>` : `<img src="${t.dataset.grand || $(":scope > img", t).getAttribute("src")}" alt="${t.dataset.titre}">`) + `<p>${t.dataset.titre}</p>`;
+      zone.innerHTML = (v ? `<video src="${v.getAttribute("src")}" controls autoplay loop playsinline></video>` : `<img src="${t.dataset.grand || $(":scope > img", t).getAttribute("src")}" alt="${t.dataset.titre}">`) + `<p>${t.dataset.titre}</p>` + (t.dataset.commande ? `<p class="visionneuse__action"><a class="btn btn--clair" href="${t.dataset.commande}">${t.dataset.appel || "Commander"}</a></p>` : "");
+      boite.classList.toggle("a-commande", !!t.dataset.commande); boite.classList.toggle("est-portrait", t.dataset.format === "portrait"); boite.classList.toggle("est-paysage", t.dataset.format === "paysage");
       boite.classList.add("est-ouverte"); if (lenis) lenis.stop();
     };
     const ferme = () => { boite.classList.remove("est-ouverte"); zone.innerHTML = ""; if (lenis) lenis.start(); };
@@ -230,7 +231,7 @@
     boite.addEventListener("click", (e) => {
       if (e.target.closest("[data-prec]")) montre(courant - 1);
       else if (e.target.closest("[data-suiv]")) montre(courant + 1);
-      else if (!e.target.closest("img,video")) ferme();
+      else if (!e.target.closest("img,video,a")) ferme();
     });
     document.addEventListener("keydown", (e) => {
       if (!boite.classList.contains("est-ouverte")) return;

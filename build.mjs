@@ -745,7 +745,7 @@ function page({ fichier, titre, description, corps, racine = "", courant = "", o
 <meta property="og:url" content="${tete.match(/rel="canonical" href="([^"]+)"/)?.[1] || adresseUrl}">
 ${tete.includes('property="og:image"') ? "" : `<meta property="og:image" content="${SITE.domaine}/assets/media/hero-accueil.jpg">\n<meta name="twitter:card" content="summary_large_image">\n`}<link rel="icon" href="${r}assets/img/logo.png" type="image/png">
 <link rel="preload" href="${r}assets/fonts/instrument-serif-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
-${corps.includes("images.unsplash.com") ? `<link rel="preconnect" href="https://images.unsplash.com">\n` : ""}<link rel="stylesheet" href="${r}assets/css/style.css?v=33">
+${corps.includes("images.unsplash.com") ? `<link rel="preconnect" href="https://images.unsplash.com">\n` : ""}<link rel="stylesheet" href="${r}assets/css/style.css?v=35">
 <script>document.documentElement.className="js"</script>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 ${tete.includes('rel="canonical"') ? "" : `<link rel="canonical" href="${adresseUrl}">\n`}${tete}</head>
@@ -783,7 +783,7 @@ ${corps}
 <script src="${r}assets/vendor/gsap.min.js" defer></script>
 <script src="${r}assets/vendor/ScrollTrigger.min.js" defer></script>
 <script src="${r}assets/vendor/lenis.min.js" defer></script>
-<script src="${r}assets/js/main.js?v=5" defer></script>
+<script src="${r}assets/js/main.js?v=7" defer></script>
 </body>
 </html>`;
   writeFileSync(new URL(fichier, import.meta.url), soigneImages(html));
@@ -1330,14 +1330,19 @@ for (const f of FICHES) {
   if (!RAYONS.some((r) => r.id === f.cat)) throw new Error(`produits-fiches.json : catégorie inconnue pour ${f.id} : ${f.cat}`);
   for (const ph of f.photos) if (!existsSync(new URL(`assets/media/fiches/${ph.f}.webp`, import.meta.url))) throw new Error(`produits-fiches.json : photo introuvable pour ${f.id} : ${ph.f}`);
 }
+// Commande depuis la visionneuse : la demande est déjà choisie dans le formulaire de la page Contact.
+const COMMANDES = { "trompe-l-oeil": ["trompe", "Commander ce trompe-l'œil"], patisseries: ["gateau", "Commander cette pâtisserie"], buches: ["buche", "Commander cette bûche"] };
+// Une fiche = un cadre où les photos se suivent : on les fait glisser au doigt sur téléphone, la deuxième se découvre au survol sur ordinateur.
+// Dans produits-fiches.json : "une" = photo à montrer en premier (sinon la première photo en paysage), "pos" sur une photo = cadrage (object-position).
 const galerieProduits = () => {
   let n = 0;
   return RAYONS.flatMap((r) => FICHES.filter((f) => f.cat === r.id).map((f) => {
     const nom = (f.nom || "").trim(), desc = (f.desc || "").trim();
-    const photos = [...f.photos].sort((x, y) => (y.w >= y.h) - (x.w >= x.h)); // paysage d'abord, ordre conservé sinon
+    const photos = [...f.photos].sort((x, y) => (y.f === f.une) - (x.f === f.une) || (y.w >= y.h) - (x.w >= x.h)); // la photo « une », puis les paysages, ordre conservé sinon
     const titre = nom || `${r.un}, L'Arbre à Pain`;
-    const tuiles = photos.map((ph, j) => `<figure class="tuile fiche__photo${j ? " fiche__photo--plus" : ""}" data-i="${n++}" data-titre="${titre}" data-grand="assets/media/fiches/${ph.f}.webp"><img src="assets/media/fiches/${ph.f}-s.webp" alt="${nom ? `${nom}, ${r.un.toLowerCase()} de L'Arbre à Pain` : `${r.un} de L'Arbre à Pain`}${photos.length > 1 ? `, photo ${j + 1}` : ""}" width="${ph.w}" height="${ph.h}" loading="lazy" decoding="async">${!j && photos.length > 1 ? `<span class="fiche__nb" aria-hidden="true">${photos.length} photos</span>` : ""}</figure>`).join("");
-    return `<li class="fiche" data-fiche="${f.id}" data-rayon="${r.ancre}">${tuiles}${nom ? `<div class="fiche__texte"><h3 class="titre titre--s">${nom}</h3>${desc ? `<p>${desc}</p>` : ""}</div>` : ""}</li>`;
+    const [cle, appel] = COMMANDES[r.ancre];
+    const tuiles = photos.map((ph, j) => `<figure class="tuile fiche__photo${j ? " fiche__photo--plus" : ""}" data-i="${n++}" data-titre="${titre}" data-grand="assets/media/fiches/${ph.f}.webp" data-commande="contact.html?demande=${cle}#commande" data-appel="${appel}" data-format="${r.ancre === "buches" ? "paysage" : "portrait"}"><img src="assets/media/fiches/${ph.f}-s.webp" alt="${nom ? `${nom}, ${r.un.toLowerCase()} de L'Arbre à Pain` : `${r.un} de L'Arbre à Pain`}${photos.length > 1 ? `, photo ${j + 1}` : ""}" width="${ph.w}" height="${ph.h}" loading="lazy" decoding="async"${ph.pos ? ` style="object-position:${ph.pos}"` : ""}></figure>`).join("");
+    return `<li class="fiche" data-fiche="${f.id}" data-rayon="${r.ancre}"><div class="fiche__cadre"><div class="fiche__piste">${tuiles}</div>${photos.length > 1 ? `<span class="fiche__nb" aria-hidden="true" data-nb="${photos.length}">${photos.length} photos</span>` : ""}</div>${nom ? `<div class="fiche__texte"><h3 class="titre titre--s">${nom}</h3>${desc ? `<p>${desc}</p>` : ""}</div>` : ""}</li>`;
   })).join("\n      ");
 };
 // Dans le navigateur : les boutons de catégorie trient la galerie (aussi par l'adresse : produits.html#buches).
@@ -1359,6 +1364,13 @@ function rayonsClient() {
       history.replaceState(null, "", id === "tout" ? location.pathname + location.search : "#" + id);
       choisir(id, false);
     });
+  });
+  // Téléphone : en faisant glisser les photos d'une fiche, le compteur suit (2 / 4).
+  [].forEach.call(document.querySelectorAll(".fiche__piste"), function (p) {
+    var nb = p.parentNode.querySelector(".fiche__nb");
+    if (!nb) return;
+    var n = +nb.getAttribute("data-nb");
+    p.addEventListener("scroll", function () { var k = Math.round(p.scrollLeft / p.clientWidth) + 1; nb.textContent = k > 1 ? k + " / " + n : n + " photos"; }, { passive: true });
   });
   var depuisAdresse = function () { var h = location.hash.slice(1); if (h) choisir(h, true); };
   addEventListener("hashchange", depuisAdresse);
