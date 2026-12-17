@@ -587,12 +587,12 @@ const photo = (cle, forme = "paysage", extra = "", w = 1400) => {
 /* Version coupée en deux : assets/trompe/coupe/<nom>.png (ou .webp).  */
 /* Tant que le fichier coupé n'existe pas, le clic est désactivé.      */
 /* ------------------------------------------------------------------ */
-const NOMS = { "poire-jaune": "poire jaune", "poire-verte": "poire verte", noix: "noix", "fruit-rouge": "fruit rouge", peche: "pêche", cacahuete: "cacahuète", vanille: "vanille", abricot: "abricot", fraise: "fraise" };
+const NOMS = { "poire-jaune": "poire jaune", fraise: "fraise", mangue: "mangue", citron: "citron", noisette: "noisette", framboise: "framboise", vanille: "vanille", cacahuete: "cacahuète", pistache: "pistache", amande: "amande", cabosse: "cabosse de cacao", pecan: "noix de pécan", noix: "noix", "fruit-rouge": "fruit rouge", "noix-de-coco": "noix de coco", "pop-corn": "pop-corn" };
 function fruit(nom, { clic = false, cls = "", r = "", deco = false } = {}) {
   const alt = deco ? "" : `Trompe-l'œil ${NOMS[nom]}`;
-  const coupe = deco ? "" : `<img class="fruit__coupe" src="${r}assets/trompe/coupe/${nom}.webp" alt="" aria-hidden="true">`;
+  const coupe = deco || !existsSync(`assets/trompe/coupe/${nom}.webp`) ? "" : `<img class="fruit__coupe" src="${r}assets/trompe/coupe/${nom}.webp?v=2" alt="" aria-hidden="true">`;
   const attrs = clic ? ` role="button" tabindex="0" aria-pressed="false" aria-label="Couper le trompe-l'œil ${NOMS[nom]}" data-curseur="Couper"` : "";
-  return `<div class="fruit ${clic ? "fruit--clic" : ""} ${cls}"${attrs}>${coupe}<img class="fruit__entier" src="${r}assets/trompe/${nom}.webp" alt="${alt}" width="840" height="840"${deco ? ' aria-hidden="true"' : ""}><i class="fruit__lame" aria-hidden="true"></i></div>`;
+  return `<div class="fruit ${clic ? "fruit--clic" : ""} ${cls}"${attrs}>${coupe}<img class="fruit__entier" src="${r}assets/trompe/${nom}.webp?v=2" alt="${alt}" width="840" height="840"${deco ? ' aria-hidden="true"' : ""}><i class="fruit__lame" aria-hidden="true"></i></div>`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -783,7 +783,7 @@ ${corps}
 <script src="${r}assets/vendor/gsap.min.js" defer></script>
 <script src="${r}assets/vendor/ScrollTrigger.min.js" defer></script>
 <script src="${r}assets/vendor/lenis.min.js" defer></script>
-<script src="${r}assets/js/main.js?v=8" defer></script>
+<script src="${r}assets/js/main.js?v=9" defer></script>
 </body>
 </html>`;
   writeFileSync(new URL(fichier, import.meta.url), soigneImages(html));
@@ -836,17 +836,24 @@ function mur({ id, titre, chapo, dossier, items, bouton = "Voir plus de réalisa
 /* ------------------------------------------------------------------ */
 /* Contenus                                                            */
 /* ------------------------------------------------------------------ */
-// Les neuf créations de la maison. 5e champ : composition, à compléter avec le client (vide = phrase générique).
+// Les créations de la maison (photos refaites d'après les vraies pièces). 5e champ : composition, à compléter avec le client (vide = phrase générique).
 const CREATIONS = [
-  ["poire-jaune", "#F3D36B", "La poire jaune", "Une robe jaune vif, une queue brune et quelques taches de soleil, comme sur l'arbre.", ""],
-  ["poire-verte", "#C3D38B", "La poire verte", "Verte, lisse et brillante, avec ce galbe qu'on ne confond avec rien d'autre.", ""],
-  ["noix", "#D8BC9E", "La noix", "Une coque brune et ridée, luisante comme si on venait de la cirer.", ""],
+  ["poire-jaune", "#F3D36B", "La poire", "Une robe jaune vif, une queue en chocolat et quelques traînées de soleil, comme sur l'arbre.", ""],
+  ["fraise", "#F1A8A0", "La fraise", "Rouge laqué, graines en relief et petite collerette verte : il ne manque que le parfum.", ""],
+  ["mangue", "#F6C48A", "La mangue", "Un dégradé de vert, de jaune et de rouge sous un velours fin, comme un fruit mûri au soleil.", ""],
+  ["citron", "#E3E08E", "Le citron", "Jaune, encore un peu vert d'un côté, avec sa petite pointe et son grain de zeste.", ""],
+  ["noisette", "#EBCFA6", "La noisette", "Une coque blonde et satinée, coiffée d'une calotte de chocolat noir.", ""],
+  ["framboise", "#F2A9A2", "La framboise", "Un rouge vif, un velours mat et des rondeurs que l'on a envie de toucher.", ""],
+  ["vanille", "#D2C6B6", "La vanille", "Une gousse noire, charnue et brillante, plus vraie que l'épice.", ""],
+  ["cacahuete", "#F0DC8C", "La cacahuète", "Deux bosses, une coque gaufrée, la couleur exacte de l'apéritif.", ""],
+  ["pistache", "#CFDB9C", "La pistache", "Un vert tendre marbré de brun, poudré d'un voile de sucre.", ""],
+  ["amande", "#F1D3BB", "L'amande", "Une robe beige rosé, quelques sillons et un nuage de sucre glace.", ""],
+  ["cabosse", "#D9B9A0", "La cabosse de cacao", "Brune, côtelée et satinée, comme le fruit dont on tire le chocolat.", ""],
+  ["pecan", "#E0BD9A", "La noix de pécan", "Une forme allongée, des sillons profonds et un velours brun-roux.", ""],
+  ["noix", "#F4D592", "La noix", "Une coque dorée et bosselée, luisante comme si on venait de la cirer.", ""],
   ["fruit-rouge", "#E4A7B8", "Le fruit rouge", "Une sphère pourpre, perlée de gouttes, tendue comme une peau de cerise.", ""],
-  ["peche", "#F8C6B4", "La pêche", "Un velours rose poudré que l'on a envie de toucher avant de goûter.", ""],
-  ["cacahuete", "#EAD9A8", "La cacahuète", "Deux bosses, une coque gaufrée, la couleur exacte de l'apéritif.", ""],
-  ["vanille", "#D2C6B6", "La vanille", "Une gousse noire et charnue, piquée de grains, plus vraie que l'épice.", ""],
-  ["abricot", "#F8CB92", "L'abricot", "Un dégradé d'orange et de rouge, un sillon, un noyau qui pointe.", ""],
-  ["fraise", "#F1A8A0", "La fraise", "Rouge laqué, akènes en relief et collerette verte : il ne manque que le parfum.", ""],
+  ["noix-de-coco", "#E8D2B4", "La noix de coco", "Une coque brune en chocolat, des dés de mangue et une petite ombrelle : le dessert des vacances.", "Une coque en chocolat garnie jusqu'au bord : elle se déguste à la cuillère."],
+  ["pop-corn", "#F4DE9A", "Le pop-corn", "Un cornet rayé renversé et des grains dorés qui s'en échappent, comme au cinéma.", "De petites bouchées à picorer, une par une."],
 ];
 const GENERIQUE = "Sous le velours : une coque fine, une mousse légère et un cœur qui surprend à la découpe.";
 
@@ -982,7 +989,7 @@ ${sectionBuches()}
 <section class="collection plein" aria-labelledby="t-collection">
   <div class="collection__tete">
     <h2 class="titre titre--l" id="t-collection" data-monte>La collection trompe-l'œil</h2>
-    <p class="chapo" style="max-width:24em">Neuf créations, toutes façonnées à la main. Regardez-les de près : aucune n'est un fruit.<span class="si-coupe"> Cliquez sur l'une d'elles pour passer la lame.</span></p>
+    <p class="chapo" style="max-width:24em">Seize créations, toutes façonnées à la main. Regardez-les de près : aucune n'est un fruit.<span class="si-coupe"> Cliquez sur l'une d'elles pour passer la lame.</span></p>
   </div>
   <div class="collection__defile"><div class="collection__piste">
     ${CREATIONS.map(([f, monde, nom, avant, apres]) => `<article class="creation" data-monde="${monde}">
@@ -1003,7 +1010,7 @@ ${sectionBuches()}
     <h2 class="titre titre--l" id="t-savoir" data-monte style="max-width:12ch;margin-bottom:clamp(34px,5vw,70px)">Trois façons de vous régaler</h2>
     <div class="pile">
       <article class="carte carte--terre" style="--i:0">
-        <div class="carte__texte"><div><h3 class="titre titre--l">Trompe-l'œil</h3><ul><li>Neuf créations</li><li>Sur mesure</li><li>À l'unité ou en coffret</li></ul></div>
+        <div class="carte__texte"><div><h3 class="titre titre--l">Trompe-l'œil</h3><ul><li>Seize créations</li><li>Sur mesure</li><li>À l'unité ou en coffret</li></ul></div>
           <div class="pile-texte"><p class="chapo">Des pâtisseries qui imitent le réel au point de faire hésiter. Le visuel étonne, le goût confirme.</p><a class="btn btn--clair" href="trompe-l-oeil.html">Voir les créations</a></div></div>
         ${media("trompe-planche.jpg", "Assortiment de trompe-l'œil de la maison", "portrait")}
       </article>
@@ -1061,7 +1068,7 @@ ${appel("Une envie, une date, une idée folle ?", "Racontez-nous votre projet. N
 page({
   fichier: "trompe-l-oeil.html", courant: "trompe-l-oeil.html",
   titre: "Pâtisserie trompe-l'œil à Aix-en-Provence | L'Arbre à Pain",
-  description: "Fruits et créations en trompe-l'œil façonnés à la main, à Aix-en-Provence. Poire, noix, pêche, abricot, fraise : plus vrais que nature, à l'unité ou sur commande.",
+  description: "Fruits et créations en trompe-l'œil façonnés à la main, à Aix-en-Provence. Poire, fraise, mangue, noisette, pistache : plus vrais que nature, à l'unité ou sur commande.",
   corps: `
 ${hero()}
 <section class="bloc plein fond-terre feuillet"><div class="wrap duo duo--inverse">

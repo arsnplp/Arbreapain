@@ -143,7 +143,7 @@
   };
   $$(".fruit").forEach((f) => {
     const im = $(".fruit__coupe", f);
-    if (!im) return;
+    if (!im) { if (f.classList.contains("fruit--clic")) sansCoupe(f); return; }
     const rate = () => { if (/\.webp$/.test(im.src)) im.src = im.src.replace(/\.webp$/, ".png"); else sansCoupe(f); };
     const ok = () => document.documentElement.classList.add("a-coupe");
     im.addEventListener("load", ok);
