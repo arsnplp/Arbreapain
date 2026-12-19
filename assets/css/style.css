@@ -788,3 +788,19 @@ body::after{content:"";position:fixed;inset:0;z-index:80;pointer-events:none;opa
 
 /* Collection : sur fond jaune, la vague de survol du bouton clair ne doit pas être jaune (au toucher, le survol reste affiché) */
 .collection .btn--clair{--onde:#fff}
+
+/* Une seule adresse : la fiche prend toute la largeur, photo et texte à gauche, carte à droite. */
+.lieux--seul{grid-template-columns:1fr}
+@media (min-width:981px){.lieux--seul .lieu{grid-template-columns:1fr 1fr;grid-template-rows:auto;align-items:stretch}.lieux--seul .lieu__carte{height:clamp(320px,27vw,400px)}.lieux--seul .lieu__haut{align-items:center}.lieux--seul .lieu__photo{height:100%;min-height:clamp(260px,24vw,360px)}}
+
+/* Fiche boutique : la photo prend toute la hauteur du texte, horaires en deux colonnes, deux petits boutons côte à côte, carte utilisable en dessous. */
+.lieu__photo{position:relative;height:auto;min-height:clamp(200px,19vw,250px)}
+.lieu__photo img{position:absolute;inset:0}
+.lieu__texte{padding-bottom:clamp(8px,1.2vw,18px)}
+.horaires{display:grid;grid-template-columns:auto auto;justify-content:start;gap:6px 20px;margin:0}
+.horaires dt{font-weight:600}
+.horaires dd{margin:0;font-variant-numeric:tabular-nums}
+.horaires__fete{color:var(--terre)}
+.lieu__liens{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.lieu__carte{height:clamp(260px,26vw,340px)}
+@media (min-width:981px){.lieux--seul .lieu__carte{height:100%;min-height:clamp(320px,27vw,400px)}}

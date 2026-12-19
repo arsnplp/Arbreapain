@@ -2,6 +2,11 @@
    GSAP + ScrollTrigger + Lenis sont chargés avant ce fichier (assets/vendor). */
 (function () {
   const doc = document.documentElement;
+
+  // Mentions datées (horaires exceptionnels) : retirées dès le lendemain de leur dernier jour, sans attendre une mise à jour du site.
+  const jour = new Date();
+  const iso = jour.getFullYear() + "-" + String(jour.getMonth() + 1).padStart(2, "0") + "-" + String(jour.getDate()).padStart(2, "0");
+  document.querySelectorAll("[data-jusqu]").forEach((el) => { if (iso > el.dataset.jusqu) el.remove(); });
   const calme = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fin = window.matchMedia("(hover:hover) and (pointer:fine)").matches;
   const large = () => window.innerWidth > 820;

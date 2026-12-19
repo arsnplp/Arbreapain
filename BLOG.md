@@ -50,13 +50,13 @@ La génération crée `blog-<slug>.html`, met l'article le plus récent à la un
 
 Les huit articles de fête (galette, Saint-Valentin, Pâques…) restent définis dans `build.mjs` (tableau `FETES`) parce qu'ils sont liés aux headers de saison de l'accueil. Ne les déplacez pas.
 
-## Référencement local : Aix-en-Provence d'abord
+## Référencement local : Mimet
 
-Ce site est celui de la boutique d'Aix-en-Provence (29 rue Espariat). Cette règle prime sur toute autre consigne, y compris celle de la tâche planifiée :
+La maison n'a plus qu'une boutique : Mimet, sur le parking Intermarché (la boutique d'Aix-en-Provence est fermée). Cette règle prime sur toute autre consigne, y compris celle de la tâche planifiée :
 
-- la ville à citer dans un article est **Aix-en-Provence**, deux à trois fois, naturellement ;
-- ne jamais citer Mimet seul ; Mimet peut apparaître une fois au plus, toujours après Aix (« à Aix-en-Provence et à Mimet ») ;
-- le champ `resume` (meta description) cite Aix-en-Provence, pas Mimet.
+- la ville à citer dans un article est **Mimet**, deux à trois fois, naturellement ;
+- ne jamais citer Aix-en-Provence ni la rue Espariat, ni parler de « nos boutiques » au pluriel ;
+- le champ `resume` (meta description) cite Mimet.
 
 ## Articles de fête et article épinglé
 
@@ -76,7 +76,7 @@ Conséquences pour l'article du jour :
 
 `node build.mjs` ajoute tout seul, dans chaque article :
 
-- des liens vers les pages du site sur la première mention de certains sujets (trompe-l'œil, bûche de Noël, baguette de tradition, réception ou buffet, commande, ingrédients, pâtisseries ou entremets, Aix-en-Provence), quatre au plus, un par paragraphe ;
-- un bloc « Où nous trouver » en fin d'article, avec les deux adresses et les liens vers la boulangerie, les produits, les trompe-l'œil et la page Contact.
+- des liens vers les pages du site sur la première mention de certains sujets (trompe-l'œil, bûche de Noël, baguette de tradition, réception ou buffet, commande, ingrédients, pâtisseries ou entremets, Mimet), quatre au plus, un par paragraphe ;
+- un bloc « Où nous trouver » en fin d'article, avec l'adresse de la boutique et les liens vers la boulangerie, les produits, les trompe-l'œil et la page Contact.
 
-Pour l'article du jour : écrire naturellement ces sujets dans le texte (au moins deux ou trois), citer une fois « notre boutique du 29 rue Espariat, à Aix-en-Provence », et ne pas recopier le bloc d'adresses à la main. Un lien écrit à la main reste possible : la génération n'en ajoute alors pas d'autre dans le même paragraphe. Ne pas faire de lien vers les pages `patisserie-….html` (pages locales, liées depuis le pied de page uniquement).
+Pour l'article du jour : écrire naturellement ces sujets dans le texte (au moins deux ou trois), citer une fois « notre boutique de Mimet », et ne pas recopier le bloc d'adresses à la main. Un lien écrit à la main reste possible : la génération n'en ajoute alors pas d'autre dans le même paragraphe. Ne pas faire de lien vers les pages `patisserie-….html` (pages locales, liées depuis le pied de page uniquement).

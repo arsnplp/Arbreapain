@@ -7,27 +7,35 @@ import { writeFileSync, mkdirSync, readFileSync, existsSync, readdirSync, unlink
 /* ------------------------------------------------------------------ */
 const SITE = {
   nom: "L'Arbre à Pain",
-  ville: "Aix-en-Provence",
-  villes: "Aix-en-Provence et Mimet",
+  ville: "Mimet",
+  villes: "Mimet",
   region: "Bouches-du-Rhône",
   instagram: "https://www.instagram.com/boulangerie_l_arbre_a_pain/",
   instagramChef: "", // lien Instagram de Béchir Hamed
-  telephone: "", // ex. "04 42 00 00 00"
+  telephone: "04 13 41 87 26",
   email: "", // adresse qui reçoit les demandes de devis
-  adresse: "29 rue Espariat, 13100 Aix-en-Provence", // boutique principale du site
-  rue: "29 rue Espariat", codePostal: "13100",
-  horaires: "", // ex. "Du mardi au dimanche, 6h30 à 19h30"
+  adresse: "Parking Intermarché, chemin des Fabres, 13105 Mimet", // la boutique
+  rue: "Parking Intermarché, chemin des Fabres", codePostal: "13105",
+  horaires: "Du lundi au vendredi, 6h30 à 19h30. Le dimanche, 6h30 à 13h30.",
+  // Horaires en deux colonnes pour la fiche de la boutique.
+  horairesListe: [["Lundi au vendredi", "6h30 – 19h30"], ["Dimanche", "6h30 – 13h30"]],
+  // Horaires exceptionnels : affichés jusqu'au dernier jour inclus, puis retirés tout seuls (par le navigateur, et par la génération suivante).
+  fetes: { jours: ["2026-12-25", "2026-12-31"], libelle: "25 et 31 décembre", heures: "6h30 – 13h30", phrase: "Les 25 et 31 décembre, 6h30 à 13h30.", ouvre: "06:30", ferme: "13:30" },
+  // Les mêmes horaires pour Google (données structurées) : jours, ouverture, fermeture.
+  ouverture: [[["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "06:30", "19:30"], [["Sunday"], "06:30", "13:30"]],
   domaine: "https://appatisserie.fr",
 };
 
-// Les deux boutiques (page Contact, pied de page). La première est la boutique principale du site.
+// La boutique (page Contact, pied de page). La maison n'a plus qu'une adresse : Mimet.
+// Horaires exceptionnels encore à venir (comparés à la date de génération) ; « jusqu » sert au navigateur pour les retirer ensuite.
+const AUJOURDHUI = new Date().toISOString().slice(0, 10);
+const HORAIRES_FETES = SITE.fetes && SITE.fetes.jours.some((j) => j >= AUJOURDHUI) ? { ...SITE.fetes, jusqu: SITE.fetes.jours.at(-1) } : null;
+const fetesPhrase = () => (HORAIRES_FETES ? ` <span data-jusqu="${HORAIRES_FETES.jusqu}">${HORAIRES_FETES.phrase}</span>` : "");
 const carteUrl = (q) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
 const ADRESSES = [
-  { ville: "Aix-en-Provence", rue: "29 rue Espariat", cp: "13100 Aix-en-Provence", adresse: "29 rue Espariat, 13100 Aix-en-Provence", recherche: "29 rue Espariat, 13100 Aix-en-Provence",
-    texte: "Notre adresse au cœur d'Aix, à deux pas du centre historique.",
-    image: "boutique-aix.jpg", alt: "Intérieur de la boutique L'Arbre à Pain à Aix-en-Provence" },
-  { ville: "Mimet", rue: "Parking Intermarché", cp: "13105 Mimet", adresse: "Parking Intermarché, 13105 Mimet", recherche: "L'Arbre à Pain Parking Intermarché Mimet",
-    texte: "Notre boutique à Mimet, avec toute notre gamme de pâtisseries.",
+  { ville: "Mimet", rue: "Parking Intermarché, chemin des Fabres", cp: "13105 Mimet", adresse: "Parking Intermarché, chemin des Fabres, 13105 Mimet", geo: [43.4287095, 5.4723474], // coordonnées de la fiche Google de la boutique
+    recherche: "L'Arbre à Pain Parking Intermarché Mimet",
+    texte: "Notre boutique, avec le pain du jour et toute notre gamme de pâtisseries.",
     image: "boutique-mimet.jpg", alt: "Vitrine de pâtisseries de la boutique L'Arbre à Pain à Mimet" },
 ].map((a) => ({ ...a, carte: carteUrl(a.recherche), itineraire: "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(a.recherche), integre: "https://www.google.com/maps?q=" + encodeURIComponent(a.recherche) + "&z=16&output=embed" }));
 
@@ -244,7 +252,7 @@ const FETES = [
       ] },
       { h: "Frangipane au nord, brioche au sud", p: [
         "Dans la moitié nord, la galette est feuilletée et garnie de frangipane, un mélange de crème d'amande et de crème pâtissière. Une bonne galette se reconnaît à son feuilletage régulier, bien doré, et à une garniture généreuse qui sent l'amande plutôt que l'arôme.",
-        "En Provence, on lui préfère souvent le gâteau des rois : une couronne briochée parfumée à la fleur d'oranger, couverte de sucre en grains et de fruits confits. À Aix-en-Provence comme à Mimet, les deux écoles ont leurs fidèles. Rien n'interdit d'ailleurs de servir l'une et l'autre.",
+        "En Provence, on lui préfère souvent le gâteau des rois : une couronne briochée parfumée à la fleur d'oranger, couverte de sucre en grains et de fruits confits. À Mimet, les deux écoles ont leurs fidèles. Rien n'interdit d'ailleurs de servir l'une et l'autre.",
       ] },
       { h: "La servir et la conserver", p: [
         "Une galette feuilletée se déguste tiède. Passez-la dix minutes au four à 150 °C juste avant de servir : le feuilletage retrouve son croustillant et la frangipane son moelleux. Évitez le micro-ondes, qui ramollit la pâte.",
@@ -588,11 +596,12 @@ const photo = (cle, forme = "paysage", extra = "", w = 1400) => {
 /* Tant que le fichier coupé n'existe pas, le clic est désactivé.      */
 /* ------------------------------------------------------------------ */
 const NOMS = { "poire-jaune": "poire jaune", fraise: "fraise", mangue: "mangue", citron: "citron", noisette: "noisette", framboise: "framboise", vanille: "vanille", cacahuete: "cacahuète", pistache: "pistache", amande: "amande", cabosse: "cabosse de cacao", pecan: "noix de pécan", noix: "noix", "fruit-rouge": "fruit rouge", "noix-de-coco": "noix de coco", "pop-corn": "pop-corn" };
-function fruit(nom, { clic = false, cls = "", r = "", deco = false } = {}) {
+// prio = image principale de la page (chargée en premier). Les versions coupées ne se voient qu'au clic : priorité basse.
+function fruit(nom, { clic = false, cls = "", r = "", deco = false, prio = false } = {}) {
   const alt = deco ? "" : `Trompe-l'œil ${NOMS[nom]}`;
-  const coupe = deco || !existsSync(`assets/trompe/coupe/${nom}.webp`) ? "" : `<img class="fruit__coupe" src="${r}assets/trompe/coupe/${nom}.webp?v=2" alt="" aria-hidden="true">`;
+  const coupe = deco || !existsSync(`assets/trompe/coupe/${nom}.webp`) ? "" : `<img class="fruit__coupe" src="${r}assets/trompe/coupe/${nom}.webp?v=2" alt="" aria-hidden="true" fetchpriority="low">`;
   const attrs = clic ? ` role="button" tabindex="0" aria-pressed="false" aria-label="Couper le trompe-l'œil ${NOMS[nom]}" data-curseur="Couper"` : "";
-  return `<div class="fruit ${clic ? "fruit--clic" : ""} ${cls}"${attrs}>${coupe}<img class="fruit__entier" src="${r}assets/trompe/${nom}.webp?v=2" alt="${alt}" width="840" height="840"${deco ? ' aria-hidden="true"' : ""}><i class="fruit__lame" aria-hidden="true"></i></div>`;
+  return `<div class="fruit ${clic ? "fruit--clic" : ""} ${cls}"${attrs}>${coupe}<img class="fruit__entier" src="${r}assets/trompe/${nom}.webp?v=2" alt="${alt}" width="840" height="840"${prio ? ' fetchpriority="high"' : ""}${deco ? ' aria-hidden="true"' : ""}><i class="fruit__lame" aria-hidden="true"></i></div>`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -601,62 +610,54 @@ function fruit(nom, { clic = false, cls = "", r = "", deco = false } = {}) {
 /* ------------------------------------------------------------------ */
 /* Pages locales (référencement) : une page par commune                */
 /* ------------------------------------------------------------------ */
-// Liées depuis le pied de page uniquement. b = boutiques à montrer (index dans ADRESSES), la plus proche d'abord.
+// Liées depuis le pied de page uniquement. b = boutique à montrer (index dans ADRESSES).
 // Rien d'inventé ici : pas d'horaires, pas de livraison, pas de temps de trajet tant que la maison ne les a pas confirmés.
 const VILLES = [
-  { slug: "aix-en-provence", nom: "Aix-en-Provence", de: "d'Aix-en-Provence", b: [0], chez: true,
-    titre: "Pâtisserie rue Espariat, centre-ville d'Aix-en-Provence | L'Arbre à Pain",
-    description: "L'Arbre à Pain, 29 rue Espariat à Aix-en-Provence : pâtisserie fine, trompe-l'œil, bûches et pain de tradition en plein centre-ville, près de la Rotonde.",
-    h1: "Votre pâtisserie au cœur d'Aix-en-Provence",
-    chapo: "Au 29 rue Espariat, tout près de la Rotonde et du cours Mirabeau : pâtisserie fine, trompe-l'œil et pain de tradition en plein centre-ville.",
-    h2: "29 rue Espariat, en plein centre",
-    p: ["La rue Espariat traverse le centre-ville d'Aix-en-Provence, à deux pas de la Rotonde et de la place d'Albertas. Notre boutique se trouve au numéro 29 : on y passe en faisant ses courses, en sortant du bureau ou avant un dîner chez des amis.",
-      "Vous y trouvez les pâtisseries de la maison, nos fruits en trompe-l'œil façonnés à la main, les bûches à l'approche de Noël et la baguette de tradition qui a fait notre réputation. Pour un gâteau d'anniversaire, une pièce de réception ou une grande tablée, la commande se prépare à l'avance, depuis la page Contact."] },
-  { slug: "mimet", nom: "Mimet", de: "de Mimet", b: [1, 0], chez: true,
+  { slug: "mimet", nom: "Mimet", de: "de Mimet", b: [0], chez: true,
     titre: "Boulangerie pâtisserie à Mimet | L'Arbre à Pain",
-    description: "L'Arbre à Pain à Mimet, sur le parking Intermarché : boulangerie, pâtisseries, trompe-l'œil et gâteaux sur commande. Notre seconde adresse est à Aix-en-Provence.",
+    description: "L'Arbre à Pain à Mimet, sur le parking Intermarché : boulangerie, pâtisseries, trompe-l'œil, bûches et gâteaux sur commande.",
     h1: "Votre boulangerie pâtisserie à Mimet",
-    chapo: "Sur le parking Intermarché de Mimet : le pain du jour, les pâtisseries de la maison et nos trompe-l'œil, sans descendre jusqu'à Aix.",
+    chapo: "Sur le parking Intermarché de Mimet : le pain du jour, les pâtisseries de la maison et nos trompe-l'œil.",
     h2: "À Mimet, sur le parking Intermarché",
-    p: ["Mimet est un village perché du massif de l'Étoile, entre Aix-en-Provence et Marseille. Notre boutique s'y trouve sur le parking Intermarché : on se gare devant, on repart avec le pain, le dessert du dimanche ou la commande de la semaine.",
-      "Toute notre gamme de pâtisseries y est proposée, avec les fruits en trompe-l'œil et les bûches de fin d'année. Notre autre adresse vous accueille au centre d'Aix-en-Provence, 29 rue Espariat."] },
-  { slug: "gardanne", nom: "Gardanne", de: "de Gardanne", b: [1, 0],
-    chapo: "Gardanne et Mimet sont voisines : notre boutique de Mimet est la plus proche des Gardannais.",
-    p: ["Entre Aix-en-Provence et Marseille, Gardanne touche la commune de Mimet. C'est donc notre boutique du parking Intermarché, à Mimet, qui se trouve au plus près pour le pain du jour comme pour le dessert du week-end.",
-      "Si vous travaillez ou sortez à Aix, notre adresse du 29 rue Espariat vous attend aussi en plein centre-ville. Dans les deux boutiques : pâtisseries de la maison, fruits en trompe-l'œil et pièces sur commande."] },
-  { slug: "simiane-collongue", nom: "Simiane-Collongue", de: "de Simiane-Collongue", b: [1, 0],
-    chapo: "Au pied du massif de l'Étoile, Simiane-Collongue est voisine de Mimet, où se trouve notre boutique la plus proche.",
-    p: ["Simiane-Collongue et Mimet partagent le même versant du massif de l'Étoile. Depuis Simiane, notre boutique de Mimet, sur le parking Intermarché, est la plus simple à rejoindre pour une baguette de tradition ou un entremets.",
-      "Pour un anniversaire, un baptême ou un repas de famille, la commande se passe en ligne en quelques lignes, puis se retire en boutique, à Mimet ou à Aix-en-Provence selon ce qui vous arrange."] },
-  { slug: "greasque", nom: "Gréasque", de: "de Gréasque", b: [1, 0],
+    p: ["Mimet est un village perché du massif de l'Étoile, au-dessus de Gardanne. Notre boutique s'y trouve sur le parking Intermarché : on se gare devant, on repart avec le pain, le dessert du dimanche ou la commande de la semaine.",
+      "Toute notre gamme de pâtisseries y est proposée, avec les fruits en trompe-l'œil et les bûches de fin d'année. Pour un gâteau d'anniversaire, une pièce de réception ou une grande tablée, la commande se prépare à l'avance, depuis la page Contact."] },
+  { slug: "gardanne", nom: "Gardanne", de: "de Gardanne", b: [0],
+    chapo: "Gardanne et Mimet sont voisines : notre boutique de Mimet est toute proche des Gardannais.",
+    p: ["Gardanne touche la commune de Mimet. Notre boutique du parking Intermarché, à Mimet, se trouve donc tout près pour le pain du jour comme pour le dessert du week-end.",
+      "Vous y trouvez les pâtisseries de la maison, les fruits en trompe-l'œil et les pièces sur commande pour un anniversaire ou un repas de famille."] },
+  { slug: "simiane-collongue", nom: "Simiane-Collongue", de: "de Simiane-Collongue", b: [0],
+    chapo: "Au pied du massif de l'Étoile, Simiane-Collongue est voisine de Mimet, où se trouve notre boutique.",
+    p: ["Simiane-Collongue et Mimet partagent le même versant du massif de l'Étoile. Depuis Simiane, notre boutique de Mimet, sur le parking Intermarché, est simple à rejoindre pour une baguette de tradition ou un entremets.",
+      "Pour un anniversaire, un baptême ou un repas de famille, la commande se passe en ligne en quelques lignes, puis se retire en boutique, à Mimet."] },
+  { slug: "greasque", nom: "Gréasque", de: "de Gréasque", b: [0],
     chapo: "Depuis Gréasque, notre boutique de Mimet est toute proche pour le pain, les pâtisseries et les gâteaux sur commande.",
     p: ["Ancien village minier du bassin de Gardanne, Gréasque se trouve tout près de Mimet. Notre boutique du parking Intermarché y propose chaque jour le pain de la maison et toute notre gamme de pâtisseries.",
-      "Nos fruits en trompe-l'œil, façonnés à la main, font un dessert qui surprend à table : une poire, une noix ou une pêche qui se révèlent être une pâtisserie. Ils se réservent à l'avance, comme les gâteaux de fête."] },
-  { slug: "fuveau", nom: "Fuveau", de: "de Fuveau", b: [1, 0],
-    chapo: "Depuis Fuveau, vous avez le choix entre nos deux boutiques : Mimet et le centre d'Aix-en-Provence.",
-    p: ["Dans la vallée de l'Arc, Fuveau se situe entre nos deux adresses. La boutique de Mimet, sur le parking Intermarché, et celle du 29 rue Espariat, à Aix-en-Provence, proposent les mêmes créations de la maison.",
+      "Nos fruits en trompe-l'œil, façonnés à la main, font un dessert qui surprend à table : une poire, une noix ou une fraise qui se révèlent être une pâtisserie. Ils se réservent à l'avance, comme les gâteaux de fête."] },
+  { slug: "saint-savournin", nom: "Saint-Savournin", de: "de Saint-Savournin", b: [0],
+    chapo: "Saint-Savournin est voisine de Mimet : notre boutique est toute proche pour le pain, les pâtisseries et les gâteaux sur commande.",
+    p: ["Saint-Savournin touche la commune de Mimet, au pied du massif de l'Étoile. Notre boutique du parking Intermarché, à Mimet, y propose chaque jour le pain de la maison et toute notre gamme de pâtisseries.",
+      "Pour un anniversaire, une communion ou un repas de famille, les gâteaux et les fruits en trompe-l'œil se réservent à l'avance depuis la page Contact, puis se retirent en boutique."] },
+  { slug: "cadolive", nom: "Cadolive", de: "de Cadolive", b: [0],
+    chapo: "Depuis Cadolive, notre boutique de Mimet vous accueille pour le pain du jour, les pâtisseries et les commandes de fête.",
+    p: ["Cadolive se trouve tout près de Saint-Savournin et de Mimet. Notre boutique, sur le parking Intermarché de Mimet, propose le pain de tradition, les pâtisseries de la maison et nos fruits en trompe-l'œil.",
+      "Bûches à Noël, galettes en janvier, entremets pour les grandes tablées : les créations suivent les saisons. Pour être sûr de trouver ce que vous cherchez, réservez-le à l'avance depuis la page Contact."] },
+  { slug: "fuveau", nom: "Fuveau", de: "de Fuveau", b: [0],
+    chapo: "Depuis Fuveau, notre boutique de Mimet vous accueille pour le pain, les pâtisseries et les commandes de fête.",
+    p: ["Fuveau se trouve dans la vallée de l'Arc, de l'autre côté de Gréasque. Notre boutique de Mimet, sur le parking Intermarché, propose le pain du jour et toutes les créations de la maison.",
       "Pour une réception, un mariage ou un événement d'entreprise autour de Fuveau, nous préparons des pièces sur mesure : mignardises, entremets à partager et fruits en trompe-l'œil. Comptez idéalement trois semaines de délai."] },
-  { slug: "bouc-bel-air", nom: "Bouc-Bel-Air", de: "de Bouc-Bel-Air", b: [0, 1],
-    chapo: "Entre Aix-en-Provence et Marseille, Bouc-Bel-Air se trouve entre nos deux boutiques.",
-    p: ["Bouc-Bel-Air touche à la fois Aix-en-Provence et le secteur de Gardanne et Mimet. Selon votre trajet du jour, vous nous retrouvez au 29 rue Espariat, au centre d'Aix, ou sur le parking Intermarché de Mimet.",
-      "Dans les deux boutiques, la baguette de tradition côtoie les pâtisseries fines et les trompe-l'œil. Un gâteau pour dix, une pièce montée ou un buffet sucré se commandent à l'avance depuis la page Contact."] },
-  { slug: "meyreuil", nom: "Meyreuil", de: "de Meyreuil", b: [0, 1],
-    chapo: "Aux portes d'Aix-en-Provence, Meyreuil est à portée de nos deux boutiques.",
-    p: ["Meyreuil s'étend entre Aix-en-Provence et Gardanne. Notre boutique du 29 rue Espariat, au centre d'Aix, et celle de Mimet vous accueillent toutes les deux avec les créations de la maison.",
-      "Derrière la vitrine : vingt-huit ans de métier, des pâtisseries faites maison et des fruits en trompe-l'œil qui ont fait connaître L'Arbre à Pain bien au-delà du pays d'Aix."] },
-  { slug: "venelles", nom: "Venelles", de: "de Venelles", b: [0],
-    chapo: "Juste au nord d'Aix-en-Provence, Venelles est toute proche de notre boutique du centre-ville.",
-    p: ["Depuis Venelles, notre adresse la plus proche est celle du 29 rue Espariat, au centre d'Aix-en-Provence, près de la Rotonde. L'occasion de joindre l'utile à l'agréable lors d'un passage en ville.",
-      "Pâtisseries fines, fruits en trompe-l'œil, bûches à Noël et galettes en janvier : les créations suivent les saisons. Pour être sûr de trouver ce que vous cherchez, réservez-le à l'avance depuis la page Contact."] },
-  { slug: "eguilles", nom: "Éguilles", de: "d'Éguilles", b: [0],
-    chapo: "À l'ouest d'Aix-en-Provence, Éguilles est toute proche de notre boutique de la rue Espariat.",
-    p: ["Pour les habitants d'Éguilles, notre boutique la plus proche se trouve au centre d'Aix-en-Provence, 29 rue Espariat, à deux pas de la Rotonde.",
-      "On y vient pour une tradition bien cuite, un éclair, ou pour découvrir nos trompe-l'œil : des fruits plus vrais que nature, avec une coque fine, une mousse légère et un cœur qui surprend à la découpe."] },
+  { slug: "bouc-bel-air", nom: "Bouc-Bel-Air", de: "de Bouc-Bel-Air", b: [0],
+    chapo: "Bouc-Bel-Air est voisine de Simiane-Collongue et de Gardanne, tout près de notre boutique de Mimet.",
+    p: ["Depuis Bouc-Bel-Air, vous nous retrouvez à Mimet, sur le parking Intermarché : on se gare devant la boutique.",
+      "La baguette de tradition y côtoie les pâtisseries fines et les trompe-l'œil. Un gâteau pour dix, une pièce montée ou un buffet sucré se commandent à l'avance depuis la page Contact."] },
+  { slug: "meyreuil", nom: "Meyreuil", de: "de Meyreuil", b: [0],
+    chapo: "Meyreuil touche Gardanne : notre boutique de Mimet est à portée pour le pain et les pâtisseries.",
+    p: ["Meyreuil s'étend au nord de Gardanne. Notre boutique de Mimet, sur le parking Intermarché, vous accueille avec les créations de la maison.",
+      "Derrière la vitrine : vingt-huit ans de métier, des pâtisseries faites maison et des fruits en trompe-l'œil qui ont fait connaître L'Arbre à Pain bien au-delà de Mimet."] },
 ].map((v) => ({ ...v, url: `patisserie-${v.slug}.html`,
   titre: v.titre || `Pâtisserie et boulangerie près ${v.de} | L'Arbre à Pain`,
   description: v.description || `Habitants ${v.de} : retrouvez L'Arbre à Pain à ${v.b.map((i) => ADRESSES[i].ville).join(" et à ")}. Pâtisserie fine, trompe-l'œil, pain de tradition et gâteaux sur commande.`,
   h1: v.h1 || `Votre pâtisserie près ${v.de}`,
-  h2: v.h2 || (v.b.length > 1 ? `Deux boutiques près ${v.de}` : `La boutique la plus proche ${v.de}`) }));
+  h2: v.h2 || `Notre boutique, près ${v.de}` }));
 
 // Dimensions d'une image locale (JPEG, PNG, WebP), lues dans le fichier : sert à réserver la place avant le chargement.
 const DIMS = new Map();
@@ -724,10 +725,13 @@ function page({ fichier, titre, description, corps, racine = "", courant = "", o
     url: i ? `${SITE.domaine}/patisserie-${ancre(a.ville)}.html` : `${SITE.domaine}/`,
     image: `${SITE.domaine}/assets/media/${a.image}`, logo: `${SITE.domaine}/assets/img/logo.png`,
     address: { "@type": "PostalAddress", streetAddress: a.rue, postalCode: a.cp.slice(0, 5), addressLocality: a.ville, addressRegion: SITE.region, addressCountry: "FR" },
+    ...(a.geo ? { geo: { "@type": "GeoCoordinates", latitude: a.geo[0], longitude: a.geo[1] } } : {}),
     hasMap: a.carte, servesCuisine: "Pâtisserie, boulangerie",
     areaServed: VILLES.filter((v) => v.b[0] === i).map((v) => ({ "@type": "City", name: v.nom })),
     ...(i ? { parentOrganization: { "@id": `${SITE.domaine}/#boutique-${ancre(ADRESSES[0].ville)}` } } : {}),
-    ...(SITE.telephone ? { telephone: SITE.telephone } : {}), sameAs: [SITE.instagram],
+    ...(SITE.telephone ? { telephone: "+33" + SITE.telephone.replace(/\s/g, "").slice(1) } : {}), sameAs: [SITE.instagram],
+    ...(SITE.ouverture?.length ? { openingHoursSpecification: SITE.ouverture.map(([j, o, f]) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: j, opens: o, closes: f })) } : {}),
+    ...(HORAIRES_FETES ? { specialOpeningHoursSpecification: HORAIRES_FETES.jours.filter((j) => j >= AUJOURDHUI).map((j) => ({ "@type": "OpeningHoursSpecification", validFrom: j, validThrough: j, opens: HORAIRES_FETES.ouvre, closes: HORAIRES_FETES.ferme })) } : {}),
   })) };
   const html = `<!doctype html>
 <html lang="fr" class="no-js">
@@ -745,7 +749,7 @@ function page({ fichier, titre, description, corps, racine = "", courant = "", o
 <meta property="og:url" content="${tete.match(/rel="canonical" href="([^"]+)"/)?.[1] || adresseUrl}">
 ${tete.includes('property="og:image"') ? "" : `<meta property="og:image" content="${SITE.domaine}/assets/media/hero-accueil.jpg">\n<meta name="twitter:card" content="summary_large_image">\n`}<link rel="icon" href="${r}assets/img/logo.png" type="image/png">
 <link rel="preload" href="${r}assets/fonts/instrument-serif-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
-${corps.includes("images.unsplash.com") ? `<link rel="preconnect" href="https://images.unsplash.com">\n` : ""}<link rel="stylesheet" href="${r}assets/css/style.css?v=39">
+${corps.includes("images.unsplash.com") ? `<link rel="preconnect" href="https://images.unsplash.com">\n` : ""}<link rel="stylesheet" href="${r}assets/css/style.css?v=45">
 <script>document.documentElement.className="js"</script>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 ${tete.includes('rel="canonical"') ? "" : `<link rel="canonical" href="${adresseUrl}">\n`}${tete}</head>
@@ -771,7 +775,7 @@ ${corps}
     <div><h2>La maison</h2><ul>${NAV.map(([h, t]) => `<li><a href="${r}${h}">${t}</a></li>`).join("")}</ul></div>
     <div><h2>Nous trouver</h2><ul>
       ${ADRESSES.map((a) => `<li><a href="${r}contact.html#adresses">${a.adresse}</a></li>`).join("")}
-      ${SITE.horaires ? `<li>${SITE.horaires}</li>` : ""}${tel}
+      ${SITE.horaires ? `<li>${SITE.horaires}${fetesPhrase()}</li>` : ""}${tel}
       <li><a href="${SITE.instagram}" target="_blank" rel="noopener">Instagram</a></li>
       <li><a href="${r}contact.html">Contact</a></li>
     </ul></div>
@@ -783,7 +787,7 @@ ${corps}
 <script src="${r}assets/vendor/gsap.min.js" defer></script>
 <script src="${r}assets/vendor/ScrollTrigger.min.js" defer></script>
 <script src="${r}assets/vendor/lenis.min.js" defer></script>
-<script src="${r}assets/js/main.js?v=9" defer></script>
+<script src="${r}assets/js/main.js?v=10" defer></script>
 </body>
 </html>`;
   writeFileSync(new URL(fichier, import.meta.url), soigneImages(html));
@@ -912,7 +916,7 @@ const hero = () => `<section class="hero plein" aria-label="Présentation">
       <p class="titre titre--xl hero__t2" aria-hidden="true">C'est une pâtisserie.</p>
     </div>
     <div class="hero__fruit">
-      ${fruit("poire-jaune")}
+      ${fruit("poire-jaune", { prio: true })}
       <div class="hero__etiquettes" aria-hidden="true">
         <span class="etiquette" style="--x:56;--y:27;--l:30"><i></i><b>le velours</b></span>
         <span class="etiquette" style="--x:70;--y:46;--l:16"><i></i><b>la mousse</b></span>
@@ -932,11 +936,11 @@ const hero = () => `<section class="hero plein" aria-label="Présentation">
 /* ------------------------------------------------------------------ */
 page({
   fichier: "index.html",
-  titre: "L'Arbre à Pain, pâtisserie fine et trompe-l'œil à Aix-en-Provence",
-  description: "Pâtisserie premium à Aix-en-Provence : trompe-l'œil plus vrais que nature, pièces fines pour vos événements, boulangerie et pâtisserie traditionnelle. 28 ans d'expérience.",
+  titre: "Boulangerie pâtisserie à Mimet, trompe-l'œil | L'Arbre à Pain",
+  description: "Boulangerie pâtisserie à Mimet, près de Gardanne, Simiane-Collongue et Gréasque : trompe-l'œil, pâtisserie fine, pain de tradition et gâteaux sur commande.",
   corps: `
 <section class="affiche affiche--accueil plein">
-  <div class="affiche__cadre"><img data-zoom src="assets/media/hero-accueil.jpg" alt="La boutique L'Arbre à Pain : vitrine de viennoiseries, pâtisseries et trompe-l'œil" fetchpriority="high"></div>
+  <div class="affiche__cadre"><img data-zoom src="assets/media/hero-accueil.jpg" alt="La boutique L'Arbre à Pain à Mimet : vitrine de viennoiseries, pâtisseries et trompe-l'œil" fetchpriority="high"></div>
   <div class="affiche__texte wrap">
     <h1 class="titre titre--xl" data-monte style="max-width:12ch">Pâtisserie fine et trompe-l'œil</h1>
     <div class="affiche__bas">
@@ -1067,8 +1071,8 @@ ${appel("Une envie, une date, une idée folle ?", "Racontez-nous votre projet. N
 /* ------------------------------------------------------------------ */
 page({
   fichier: "trompe-l-oeil.html", courant: "trompe-l-oeil.html",
-  titre: "Pâtisserie trompe-l'œil à Aix-en-Provence | L'Arbre à Pain",
-  description: "Fruits et créations en trompe-l'œil façonnés à la main, à Aix-en-Provence. Poire, fraise, mangue, noisette, pistache : plus vrais que nature, à l'unité ou sur commande.",
+  titre: "Pâtisserie trompe-l'œil à Mimet | L'Arbre à Pain",
+  description: "Fruits en trompe-l'œil façonnés à la main à Mimet, près de Gardanne : poire, fraise, mangue, noisette, pistache. À l'unité en boutique ou sur commande.",
   corps: `
 ${hero()}
 <section class="bloc plein fond-terre feuillet"><div class="wrap duo duo--inverse">
@@ -1113,8 +1117,8 @@ ${appel("Envie d'un coffret ou d'une pièce unique ?", "Les trompe-l'œil se com
 /* ------------------------------------------------------------------ */
 page({
   fichier: "evenements.html", courant: "evenements.html",
-  titre: "Pâtisserie fine pour événements, mariages et réceptions | L'Arbre à Pain",
-  description: "Entremets, pièces montées et buffets sucrés sur mesure pour mariages, anniversaires et événements d'entreprise à Aix-en-Provence et alentour. Devis sur demande.",
+  titre: "Gâteaux de mariage et d'événement à Mimet | L'Arbre à Pain",
+  description: "Entremets, pièces montées et buffets sucrés sur mesure pour mariages, anniversaires et événements d'entreprise à Mimet, Gardanne et alentour. Devis sur demande.",
   corps: `
 ${entree({ titre: "Pâtisserie fine pour vos événements", chapo: "Un mariage, un anniversaire, une soirée d'entreprise : nous dessinons le dessert qui restera dans les conversations.", image: ["evenements", "Pièce montée ivoire décorée de fleurs en sucre, sur une table de réception", "sombre"] })}
 ${mur({ id: "realisations", titre: "Nos réalisations", dossier: "assets/media/realisations",
@@ -1151,8 +1155,8 @@ ${appel("Parlons de votre réception", "Plus vous nous contactez tôt, plus nous
 /* ------------------------------------------------------------------ */
 page({
   fichier: "boutique.html", courant: "boutique.html",
-  titre: "Boulangerie pâtisserie artisanale à Aix-en-Provence | L'Arbre à Pain",
-  description: "Pains, viennoiseries, pâtisseries traditionnelles et salé du midi : la boulangerie artisanale L'Arbre à Pain à Aix-en-Provence, tout est fait maison.",
+  titre: "Boulangerie pâtisserie artisanale à Mimet | L'Arbre à Pain",
+  description: "Pains, viennoiseries, pâtisseries traditionnelles et salé du midi : la boulangerie artisanale L'Arbre à Pain à Mimet, tout est fait maison.",
   corps: `
 ${entree({ titre: "La tradition, le salé et le sucré", chapo: "Avant d'être une maison de trompe-l'œil, nous sommes une boulangerie pâtisserie. Le pain du matin, l'éclair de quatre heures et le déjeuner sur le pouce comptent autant que le reste.", image: ["boutique", "Baguettes de tradition sorties du four", "sombre"] })}
 <section class="bloc" aria-labelledby="t-tradition"><div class="wrap fournil">
@@ -1194,11 +1198,11 @@ const PHOTO_EQUIPE = "";
 
 page({
   fichier: "equipe.html", courant: "equipe.html",
-  titre: "L'équipe de L'Arbre à Pain et son formateur Béchir Hamed | L'Arbre à Pain",
-  description: "Au fournil, au laboratoire et en boutique : découvrez l'équipe de L'Arbre à Pain, à Aix-en-Provence et Mimet, et Béchir Hamed, le pâtissier qui l'a formée.",
+  titre: "L'équipe et son formateur Béchir Hamed | L'Arbre à Pain, Mimet",
+  description: "Au fournil, au laboratoire et en boutique : découvrez l'équipe de L'Arbre à Pain, à Mimet, et Béchir Hamed, le pâtissier qui l'a formée.",
   corps: `
 <section class="affiche plein">
-  <div class="affiche__cadre"><img data-zoom src="assets/media/hero-equipe.jpg" alt="Saint-honoré présenté au laboratoire par un pâtissier"></div>
+  <div class="affiche__cadre"><img data-zoom src="assets/media/hero-equipe.jpg" alt="Saint-honoré présenté au laboratoire par un pâtissier" fetchpriority="high"></div>
   <div class="affiche__texte wrap">
     <h1 class="titre titre--xl" data-monte>L'équipe de L'Arbre à Pain</h1>
     <div class="affiche__bas">
@@ -1212,7 +1216,7 @@ page({
   <div class="wrap metiers">
     <div class="metiers__texte">
       <h2 class="titre titre--l" data-monte>Une équipe, trois métiers</h2>
-      <p class="chapo">Derrière chaque vitrine, il y a des mains. Celles qui pétrissent et façonnent le pain au fournil, celles qui montent, pochent et glacent les pâtisseries au laboratoire, et celles qui vous accueillent en boutique, à Aix-en-Provence comme à Mimet.</p>
+      <p class="chapo">Derrière chaque vitrine, il y a des mains. Celles qui pétrissent et façonnent le pain au fournil, celles qui montent, pochent et glacent les pâtisseries au laboratoire, et celles qui vous accueillent en boutique, à Mimet.</p>
       <p>Tout ce que vous voyez en vitrine est fait par cette équipe, sur place, chaque jour.</p>
     </div>
     <ul class="metiers__liste">
@@ -1239,7 +1243,7 @@ page({
   <div class="wrap">
     <div class="portraits__tete">
       <h2 class="titre titre--l" id="t-portraits" data-monte>Celles et ceux qui l'entourent</h2>
-      <p class="chapo">Boulangers, pâtissiers, vendeuses et vendeurs : ils font la maison avec Rachid, chaque jour, à Aix-en-Provence comme à Mimet.</p>
+      <p class="chapo">Boulangers, pâtissiers, vendeuses et vendeurs : ils font la maison avec Rachid, chaque jour, à Mimet.</p>
     </div>
     ${PHOTO_EQUIPE
       ? `<figure class="ph groupe"><img data-zoom src="assets/media/${PHOTO_EQUIPE}" alt="L'équipe de L'Arbre à Pain réunie" loading="lazy"></figure>`
@@ -1309,7 +1313,7 @@ const INGR = [
 page({
   fichier: "ingredients.html", courant: "ingredients.html",
   titre: "Nos ingrédients et matières premières | L'Arbre à Pain",
-  description: "Beurre, farine, fruits de saison, chocolat et fruits secs : les matières premières que nous sélectionnons pour nos pâtisseries et nos pains à Aix-en-Provence.",
+  description: "Beurre, farine, fruits de saison, chocolat et fruits secs : les matières premières que nous sélectionnons pour nos pâtisseries et nos pains à Mimet.",
   corps: `
 ${entree({ titre: "Les ingrédients", chapo: "Une création ne vaut que ce que l'on met dedans. Voici ce qui entre dans notre laboratoire.", image: ["ingredients", "Farine, beurre, chocolat, gousse de vanille et abricot sur un plan de travail clair", "clair"] })}
 ${INGR.map(([n, t, p], i) => `<section class="bloc"${i % 2 ? ' style="padding-top:0"' : ' style="padding-top:clamp(40px,6vw,90px)"'}><div class="wrap duo ${i % 2 ? "duo--inverse" : ""}">
@@ -1386,8 +1390,8 @@ function rayonsClient() {
 }
 page({
   fichier: "produits.html", courant: "produits.html",
-  titre: "Nos produits : trompe-l'œil, pâtisseries et bûches | L'Arbre à Pain",
-  description: "Les créations de L'Arbre à Pain en photos : trompe-l'œil, pâtisseries et bûches de Noël, à retrouver et à commander à Aix-en-Provence et Mimet.",
+  titre: "Trompe-l'œil, pâtisseries et bûches à Mimet | L'Arbre à Pain",
+  description: "Les créations de L'Arbre à Pain en photos : trompe-l'œil, pâtisseries et bûches de Noël, à retrouver et à commander à Mimet.",
   corps: `
 ${entree({ titre: "Nos produits", chapo: "Les créations de la maison, photographiées telles qu'elles sortent du laboratoire.", image: ["produits", "Vitrine de trompe-l'œil et de pâtisseries individuelles de L'Arbre à Pain", "sombre"] })}
 <section class="bloc rayon" id="galerie" aria-label="Galerie des créations">
@@ -1420,7 +1424,7 @@ ${appel("Une création vous fait envie ?", "Dites-nous laquelle et pour combien 
 page({
   fichier: "journal.html", courant: "journal.html",
   titre: "Recettes et conseils de pâtissier | L'Arbre à Pain",
-  description: "Recettes de pâtisserie, gestes de professionnel et astuces de laboratoire par l'équipe de L'Arbre à Pain à Aix-en-Provence.",
+  description: "Recettes de pâtisserie, gestes de professionnel et astuces de laboratoire par l'équipe de L'Arbre à Pain à Mimet.",
   corps: `
 ${entree({ titre: "Recettes et tours de main", chapo: "Ce que l'on apprend en vingt-huit ans de laboratoire, expliqué simplement pour votre cuisine.", image: ["recettes", "Un pâtissier poche une crème vanille dans un fond de tartelette", "sombre"] })}
 <section class="bloc"><div class="wrap"><div class="grille-3">
@@ -1504,7 +1508,7 @@ const scriptEpingle = `${SAISONS.filter((s) => BLOG.includes(EPINGLES[s.id])).ma
 
 page({
   fichier: "blog.html", courant: "blog.html",
-  titre: "Le blog : fêtes, traditions et conseils de pâtissier | L'Arbre à Pain",
+  titre: "Blog : fêtes et conseils de pâtissier | L'Arbre à Pain, Mimet",
   description: `Galette des rois, chocolats de Pâques, bûche de Noël : l'histoire des desserts de fête et les conseils de L'Arbre à Pain, pâtisserie à ${SITE.villes}.`,
   tete: `<link rel="canonical" href="${BASE}/blog.html">\n<meta property="og:image" content="${BASE}/${PUBLIES[0].img}">\n` + ldBlog({ "@context": "https://schema.org", "@type": "Blog", name: "Le blog de L'Arbre à Pain", url: `${BASE}/blog.html`, inLanguage: "fr-FR", blogPost: PUBLIES.map((x) => ({ "@type": "BlogPosting", headline: x.titre, url: `${BASE}/${x.url}`, datePublished: x.jour[0] })) }),
   corps: `
@@ -1540,7 +1544,7 @@ const MAILLAGE = [
   [/ingrédients/i, "ingredients.html"],
   [/pâtisseries|entremets/i, "produits.html"],
   [/laboratoire/i, "equipe.html"],
-  [/Aix-en-Provence/, "contact.html#adresses"],
+  [/Mimet/, "contact.html#adresses"],
 ];
 function mailler(x) {
   const fait = new Set();
@@ -1567,7 +1571,7 @@ function mailler(x) {
 const blocBoutique = `
       <aside class="ou" aria-labelledby="t-ou">
         <p class="encart__sur" id="t-ou">Où nous trouver</p>
-        <p>L'Arbre à Pain vous accueille dans sa boutique d'Aix-en-Provence, en plein centre-ville, et dans celle de Mimet.</p>
+        <p>L'Arbre à Pain vous accueille dans sa boutique de Mimet, sur le parking Intermarché.</p>
         <address>${ADRESSES.map((a) => `<a href="contact.html#adresses"><strong>${a.ville}</strong> ${a.rue}, ${a.cp}</a>`).join("")}</address>
         <p class="ou__liens"><a class="lien" href="boutique.html">La boulangerie</a><a class="lien" href="produits.html">Nos pâtisseries</a><a class="lien" href="trompe-l-oeil.html">Les trompe-l'œil</a><a class="lien" href="contact.html">Commander</a></p>
       </aside>`;
@@ -1675,6 +1679,9 @@ const carteLieu = (a) => `<article class="lieu">
             <h3 class="titre titre--m">${ICONES_PIN}${a.ville}</h3>
             <address>${a.rue}<br>${a.cp}</address>
             <p>${a.texte}</p>
+            <dl class="horaires">${SITE.horairesListe.map(([j, h]) => `<dt>${j}</dt><dd>${h}</dd>`).join("")}${HORAIRES_FETES ? `<dt class="horaires__fete" data-jusqu="${HORAIRES_FETES.jusqu}">${HORAIRES_FETES.libelle}</dt><dd class="horaires__fete" data-jusqu="${HORAIRES_FETES.jusqu}">${HORAIRES_FETES.heures}</dd>` : ""}</dl>${SITE.telephone ? `
+            <p><a class="lien" href="tel:${SITE.telephone.replace(/\s/g, "")}">${SITE.telephone}</a></p>` : ""}
+            <p class="lieu__liens"><a class="btn btn--petit" href="${a.itineraire}" target="_blank" rel="noopener">Itinéraire</a><a class="btn btn--petit btn--trait" href="${a.carte}" target="_blank" rel="noopener">Google Maps</a></p>
           </div>
         </div>
         <iframe class="lieu__carte" src="${a.integre}" title="Carte : L'Arbre à Pain, ${a.adresse}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
@@ -1689,10 +1696,10 @@ for (const v of VILLES) {
   const lieux = v.b.map((i) => ADRESSES[i]);
   const proche = lieux[0];
   const faq = [
-    [`Où se trouve la boutique L'Arbre à Pain la plus proche ${v.de} ?`, v.chez
-      ? `Notre boutique ${v.de} se trouve à cette adresse : ${proche.rue}, ${proche.cp}.${lieux[1] ? ` Notre autre boutique est à ${lieux[1].ville} : ${lieux[1].rue}, ${lieux[1].cp}.` : ` Notre autre boutique est à ${ADRESSES[1].ville} : ${ADRESSES[1].rue}, ${ADRESSES[1].cp}.`}`
-      : `La plus proche est celle de ${proche.ville} : ${proche.rue}, ${proche.cp}.${lieux[1] ? ` Notre autre boutique est à ${lieux[1].ville} : ${lieux[1].rue}, ${lieux[1].cp}.` : ""}`],
-    [`Comment commander un gâteau ou des trompe-l'œil quand on habite ${v.nom} ?`, `Envoyez votre demande depuis la page Contact du site, en précisant la date et le nombre de personnes. Nous vous répondons, puis la commande se retire en boutique, à ${ADRESSES[0].ville} ou à ${ADRESSES[1].ville}.`],
+    [v.chez ? `Où se trouve la boutique L'Arbre à Pain ${v.de} ?` : `Où se trouve la boutique L'Arbre à Pain quand on vient ${v.de} ?`, v.chez
+      ? `Notre boutique se trouve à cette adresse : ${proche.rue}, ${proche.cp}.`
+      : `Notre boutique est à ${proche.ville} : ${proche.rue}, ${proche.cp}.`],
+    [`Comment commander un gâteau ou des trompe-l'œil quand on habite ${v.nom} ?`, `Envoyez votre demande depuis la page Contact du site, en précisant la date et le nombre de personnes. Nous vous répondons, puis la commande se retire en boutique, à ${ADRESSES[0].ville}.`],
     ["Que trouve-t-on à L'Arbre à Pain ?", "Du pain de tradition façonné à la main, des pâtisseries fines, des fruits en trompe-l'œil, des bûches à Noël et des pièces sur mesure pour les événements."],
   ];
   const texte = `<div class="pile-texte ville__texte">
@@ -1718,9 +1725,9 @@ for (const v of VILLES) {
   ${lieux.length > 1 ? `${texte}
   <div class="lieux ville__lieux">
       ${lieux.map(carteLieu).join("\n      ")}
-  </div>` : `<div class="ville__duo">
-    ${texte}
-    ${carteLieu(proche)}
+  </div>` : `${texte}
+  <div class="lieux lieux--seul ville__lieux">
+      ${carteLieu(proche)}
   </div>`}
 </div></section>
 
@@ -1752,15 +1759,15 @@ ${appel(`Un dessert qui marque, près ${v.de}`, "Dites-nous la date et le nombre
 /* ------------------------------------------------------------------ */
 page({
   fichier: "contact.html",
-  titre: "Contact, adresses et devis | L'Arbre à Pain, Aix-en-Provence",
-  description: "Nos deux boutiques, au 29 rue Espariat à Aix-en-Provence et à Mimet, avec l'itinéraire. Demandez un devis pour vos trompe-l'œil, pièces d'événement ou commandes spéciales.",
+  titre: "Contact, adresse et devis | L'Arbre à Pain, Mimet",
+  description: "Notre boutique de Mimet, sur le parking Intermarché, avec l'itinéraire. Demandez un devis pour vos trompe-l'œil, pièces d'événement ou commandes spéciales.",
   corps: `
 ${entree({ titre: "Nous contacter", chapo: "Une commande, un devis, une question ? Écrivez-nous ou passez nous voir en boutique.", image: ["devis", "Poire en trompe-l'œil dans sa boîte, prête à être emportée", "sombre"] })}
 <section class="bloc"><div class="wrap duo" style="align-items:start">
   <div class="pile-texte">
     <h2 class="titre titre--m">Commander ou demander un devis</h2>
     <p class="chapo">Un gâteau, une bûche, des trompe-l'œil ou une réception : dites-nous ce qu'il vous faut, nous vous répondons rapidement.</p>
-    ${SITE.horaires ? `<p>${SITE.horaires}</p>` : ""}
+    ${SITE.horaires ? `<p>${SITE.horaires}${fetesPhrase()}</p>` : ""}
     ${SITE.telephone ? `<a class="btn" href="tel:${SITE.telephone.replace(/\s/g, "")}">Appeler le ${SITE.telephone}</a>` : ""}
     <a class="btn btn--trait" href="${SITE.instagram}" target="_blank" rel="noopener">Nous écrire sur Instagram</a>
     <p class="note">Pour les événements, comptez idéalement trois semaines de délai.</p>
@@ -1784,21 +1791,11 @@ ${entree({ titre: "Nous contacter", chapo: "Une commande, un devis, une question
 <section class="bloc plein fond-mie" id="adresses" aria-labelledby="t-adresses">
   <div class="wrap">
     <div class="lieux__tete">
-      <h2 class="titre titre--l" id="t-adresses" data-monte>Nos deux adresses</h2>
-      <p class="chapo">Retrouvez nos créations en boutique, à Aix-en-Provence et à Mimet.</p>
+      <h2 class="titre titre--l" id="t-adresses" data-monte>Notre adresse</h2>
+      <p class="chapo">Retrouvez nos créations en boutique, à Mimet.</p>
     </div>
-    <div class="lieux">
-      ${ADRESSES.map((a) => `<article class="lieu">
-        <div class="lieu__haut">
-          <figure class="lieu__photo"><img src="assets/media/${a.image}" alt="${a.alt}" loading="lazy"></figure>
-          <div class="lieu__texte">
-            <h3 class="titre titre--m">${ICONES_PIN}${a.ville}</h3>
-            <address>${a.rue}<br>${a.cp}</address>
-            <p>${a.texte}</p>
-          </div>
-        </div>
-        <iframe class="lieu__carte" src="${a.integre}" title="Carte : L'Arbre à Pain, ${a.adresse}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
-      </article>`).join("\n      ")}
+    <div class="lieux lieux--seul">
+      ${ADRESSES.map(carteLieu).join("\n      ")}
     </div>
   </div>
 </section>`,
