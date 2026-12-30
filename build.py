@@ -7,7 +7,7 @@ import os, json, html
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # ---------- Réglages à compléter ----------
-SITE_URL = "https://www.arbreapain.fr"        # domaine final
+SITE_URL = "https://appatisserie.fr"        # domaine final
 PHONE = ""                                     # ex. "04 42 00 00 00" (vide = masqué)
 EMAIL = ""                                     # ex. "contact@arbreapain.fr" (vide = masqué)
 INSTA = "https://www.instagram.com/boulangerie_l_arbre_a_pain/"
