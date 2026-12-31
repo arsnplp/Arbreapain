@@ -782,7 +782,7 @@ ${corps}
   </div>
   <nav class="wrap pied__zones" aria-label="Près de chez vous"><h2>Près de chez vous</h2><ul>${VILLES.map((v) => `<li><a href="${r}${v.url}"${v.url === fichier ? ' aria-current="page"' : ""}>${v.nom}</a></li>`).join("")}</ul></nav>
   <p class="pied__mot" aria-hidden="true">L'Arbre à Pain</p>
-  <div class="wrap pied__bas"><span>© ${new Date().getFullYear()} ${SITE.nom}</span><a href="${r}mentions-legales.html">Mentions légales</a><span>Fait par <a href="https://acco-lab.fr" target="_blank" rel="noopener">Acco-lab</a></span></div>
+  <div class="wrap pied__bas"><span>© ${new Date().getFullYear()} ${SITE.nom}</span><a href="${r}mentions-legales.html">Mentions légales</a><span>Fait par <a href="https://acco-lab.fr" target="_blank" rel="nofollow noopener">Acco-lab</a></span></div>
 </footer>
 <script src="${r}assets/vendor/gsap.min.js" defer></script>
 <script src="${r}assets/vendor/ScrollTrigger.min.js" defer></script>
