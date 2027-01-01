@@ -1,5 +1,68 @@
 [
   {
+    "slug": "deguster-un-trompe-l-oeil-coque-mousse-coeur",
+    "date": "2027-01-01",
+    "image": "assets/media/trompe/trompe-mangue-coupee.jpg",
+    "alt": "Trompe-l'œil mangue coupé en deux sur une assiette rayée, coque verte et rouge, mousse claire et cœur de mangue fondant, une vraie mangue posée derrière",
+    "titre": "Comment se déguste un trompe-l'œil : de la coque au cœur",
+    "cat": "Trompe-l'œil",
+    "accroche": "regarder, couper, goûter",
+    "resume": "Coque, mousse, cœur : comment est construit un trompe-l'œil de L'Arbre à Pain à Mimet, et comment bien le garder, le couper et le déguster au bon moment.",
+    "intro": "Il y a toujours un moment de silence quand un trompe-l'œil arrive sur la table. On regarde une mangue, une poire ou un citron, et l'on hésite à y planter la cuillère. À L'Arbre à Pain, à Mimet, c'est exactement l'effet recherché. Mais une fois la surprise passée, reste l'essentiel : le goûter dans de bonnes conditions. Voici comment il est construit, et comment en profiter pleinement.",
+    "parties": [
+      {
+        "h": "Un fruit construit de l'intérieur vers l'extérieur",
+        "p": [
+          "Un trompe-l'œil n'est pas un fruit décoré. C'est une pâtisserie pensée couche par couche. Au centre, un cœur qui apporte le goût franc du fruit. Autour, une mousse légère. Dessous, un biscuit qui donne de la tenue. Et tout autour, une coque fine, travaillée à la main et teintée couche après couche.",
+          "Cette coque est la partie que l'on voit, mais elle reste discrète en bouche. Chez nous, elle est en chocolat, d'environ un millimètre d'épaisseur. Assez solide pour tenir la forme du fruit, assez fine pour céder sous la cuillère. Vous pouvez voir toutes les créations du moment sur notre page <a href=\"trompe-l-oeil.html\">trompe-l'œil</a>."
+        ]
+      },
+      {
+        "h": "Le froid protège la forme, la patience révèle le goût",
+        "p": [
+          "Un trompe-l'œil est une pâtisserie fraîche, à base de mousse et de crème. Il voyage donc au frais et se range au réfrigérateur dès votre retour. Si vous venez de Gréasque ou des communes voisines, prévoyez un sac isotherme pour le trajet jusqu'à la maison, surtout quand la voiture est chauffée.",
+          "Juste avant le dessert, sortez-le du réfrigérateur quelques minutes. Trop froide, une mousse paraît plus ferme et ses arômes restent discrets. Un peu tempérée, elle devient souple et le parfum du fruit se libère. Attention toutefois à ne pas le laisser trop longtemps près d'une source de chaleur : la coque supporte mal la chaleur.",
+          "Comme toute pâtisserie fraîche, il se déguste de préférence le jour même. Demandez-nous en boutique le délai conseillé pour la création que vous choisissez."
+        ]
+      },
+      {
+        "h": "Le bon geste pour ouvrir la coque",
+        "p": [
+          "Pour une part individuelle, la petite cuillère suffit. Appuyez franchement au sommet : la coque se fend, et l'on plonge directement jusqu'au cœur. C'est le moment que tout le monde attend.",
+          "Pour partager une création à table, préférez un couteau fin. Passez la lame sous l'eau chaude, essuyez-la, puis coupez d'un geste net, sans scier. La lame tiède traverse la coque sans la briser en éclats, et la coupe laisse voir les couches bien dessinées : la robe du fruit, la mousse, le cœur et le biscuit.",
+          "Certaines créations ont leur propre mode d'emploi. La noix de coco, coque en chocolat garnie jusqu'au bord, se déguste à la cuillère. Le pop-corn, lui, se picore bouchée par bouchée."
+        ]
+      },
+      {
+        "h": "Laisser la surprise faire son effet",
+        "p": [
+          "Un trompe-l'œil se regarde avant de se manger. Posez-le sur une assiette simple, claire de préférence, pour que ses couleurs ressortent. Évitez de le couper en cuisine : le plaisir, c'est de l'ouvrir devant vos invités.",
+          "Pour un anniversaire ou une réception, quelques trompe-l'œil glissés parmi de vrais fruits, dans une corbeille, font souvent sourire toute la tablée. Pour un buffet plus large, la page <a href=\"evenements.html\">événements</a> montre ce que la maison prépare pour vos réceptions, jusqu'aux trompe-l'œil miniatures."
+        ]
+      },
+      {
+        "h": "Une collection qui suit les saisons",
+        "p": [
+          "La collection évolue avec les saisons, les arrivages et les envies du chef. Poire, fraise, citron, noisette, pistache ou cabosse de cacao : la vitrine change au fil de l'année. Le plus simple est de demander en boutique les créations disponibles cette semaine.",
+          "Vous avez une idée précise, un objet ou un clin d'œil pour quelqu'un ? Nous créons aussi des trompe-l'œil sur mesure, fabriqués dans notre laboratoire de Mimet par l'équipe formée à cette technique."
+        ]
+      }
+    ],
+    "conseil": "Sortez votre trompe-l'œil du réfrigérateur quelques minutes avant de le servir, et gardez-le à l'abri de la chaleur. Une mousse un peu tempérée livre tout son parfum, et la coque se fend proprement sous la cuillère.",
+    "liste": [
+      "<strong>Au frais pour le trajet</strong> : un sac isotherme, et le réfrigérateur dès votre arrivée.",
+      "<strong>Quelques minutes à température ambiante</strong> : juste avant de servir, pour que les arômes s'ouvrent.",
+      "<strong>Une lame passée sous l'eau chaude</strong> : pour une coupe nette qui ne brise pas la coque.",
+      "<strong>Le jour même de préférence</strong> : c'est une pâtisserie fraîche, à la mousse légère."
+    ],
+    "apres": 1,
+    "citation": "Faire hésiter au premier regard, et faire revenir après la première cuillère.",
+    "appel": [
+      "Un trompe-l'œil pour votre table ?",
+      "Dites-nous l'occasion et le nombre de convives, ou proposez-nous une idée sur mesure : nous vous répondons rapidement."
+    ]
+  },
+  {
     "slug": "baguette-de-tradition-choisir-conserver-rechauffer",
     "date": "2026-12-15",
     "image": "assets/media/metier-fournil.jpg",
